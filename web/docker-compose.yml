@@ -12,6 +12,9 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+    volumes:
+      # Feedback sounds, not in the repository (ASSETS.md)
+      - ./sounds:/usr/share/nginx/html/sounds:ro
     mem_limit: 64m
     pids_limit: 100
     networks:

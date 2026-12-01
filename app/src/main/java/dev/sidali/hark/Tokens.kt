@@ -86,7 +86,9 @@ object Tokens {
     val cardGap = 14.dp
     val buttonRadius = 14.dp
     val buttonHeight = 54.dp
-    val noteHeight = 84.dp
+    val noteHeight = 92.dp
+    val mark = 22.dp
+    val progressDot = 10.dp
     val textWidth = 320.dp
     val dot = 10.dp
     val check = 28.dp
@@ -137,6 +139,8 @@ object Palette {
         const val SECONDARY = 0xFF4A5A4FL
         const val ACCENT = GENTIAN
         const val ON_ACCENT = CREAM
+        const val GOOD = 0xFF2B7A44L
+        const val ON_GOOD = CREAM
         const val WARNING = 0xFF8A5100L
         const val DANGER = 0xFFB3261EL
         const val ON_DANGER = 0xFFFFFFFFL
@@ -154,6 +158,8 @@ object Palette {
         /** Gentian, lighter so it reads on the dark page (tone 80 of the same hue). */
         const val ACCENT = 0xFFB9C3FFL
         const val ON_ACCENT = 0xFF12201AL
+        const val GOOD = 0xFF7BD69AL
+        const val ON_GOOD = 0xFF12201AL
         const val WARNING = 0xFFFFB86BL
         const val DANGER = 0xFFFFB4ABL
         const val ON_DANGER = 0xFF690005L
@@ -179,7 +185,7 @@ class Roles(
     /** The one filled action per screen, links, and tinted buttons. */
     val accent: Color,
     val onAccent: Color,
-    /** Good, done, switches: Hark's gentian. */
+    /** A right answer. */
     val success: Color,
     val onSuccess: Color,
     /** Something still needs doing. */
@@ -202,14 +208,14 @@ private fun roles(dark: Boolean): Roles = if (dark) with(Palette.Dark) {
     Roles(
         page = c(PAGE), card = c(CARD), raised = c(RAISED), hairline = c(HAIRLINE), outline = c(OUTLINE),
         text = c(TEXT), secondaryText = c(SECONDARY), accent = c(ACCENT), onAccent = c(ON_ACCENT),
-        success = c(ACCENT), onSuccess = c(ON_ACCENT), warning = c(WARNING), danger = c(DANGER), onDanger = c(ON_DANGER),
+        success = c(GOOD), onSuccess = c(ON_GOOD), warning = c(WARNING), danger = c(DANGER), onDanger = c(ON_DANGER),
         heroBody = c(HERO_BODY), heroScreen = c(Palette.GENTIAN), onHero = c(Palette.CREAM), honey = c(Palette.HONEY),
     )
 } else with(Palette.Light) {
     Roles(
         page = c(PAGE), card = c(CARD), raised = c(RAISED), hairline = c(HAIRLINE), outline = c(OUTLINE),
         text = c(TEXT), secondaryText = c(SECONDARY), accent = c(ACCENT), onAccent = c(ON_ACCENT),
-        success = c(ACCENT), onSuccess = c(ON_ACCENT), warning = c(WARNING), danger = c(DANGER), onDanger = c(ON_DANGER),
+        success = c(GOOD), onSuccess = c(ON_GOOD), warning = c(WARNING), danger = c(DANGER), onDanger = c(ON_DANGER),
         heroBody = c(HERO_BODY), heroScreen = c(Palette.GENTIAN), onHero = c(Palette.CREAM), honey = c(Palette.HONEY),
     )
 }
@@ -372,16 +378,16 @@ fun TextLink(text: String, onClick: () -> Unit) {
     )
 }
 
-/** Green switch, with a tick as it flips. */
+/** Switch in the accent, with a tick as it flips. */
 @Composable
-fun GreenSwitch(checked: Boolean, onChange: ((Boolean) -> Unit)?) {
+fun AccentSwitch(checked: Boolean, onChange: ((Boolean) -> Unit)?) {
     val view = LocalView.current
     Switch(
         checked = checked,
         onCheckedChange = onChange?.let { f -> { v: Boolean -> toggleHaptic(view, v); f(v) } },
         colors = SwitchDefaults.colors(
-            checkedTrackColor = Tokens.colors.success, checkedThumbColor = Tokens.colors.onSuccess,
-            checkedIconColor = Tokens.colors.success, checkedBorderColor = Color.Transparent,
+            checkedTrackColor = Tokens.colors.accent, checkedThumbColor = Tokens.colors.onAccent,
+            checkedIconColor = Tokens.colors.accent, checkedBorderColor = Color.Transparent,
             uncheckedTrackColor = Tokens.colors.raised, uncheckedThumbColor = Tokens.colors.outline,
             uncheckedBorderColor = Tokens.colors.outline,
         ),
@@ -409,11 +415,21 @@ fun StatusDot(color: Color, live: Boolean) {
     Box(Modifier.size(Tokens.dot).clip(CircleShape).background(if (live) color.copy(alpha = a) else color))
 }
 
-/** Round green check. */
+/** A check or a cross, in [color]: right or wrong is never told by color alone. */
+@Composable
+fun Mark(right: Boolean, color: Color) {
+    Canvas(Modifier.size(Tokens.mark)) {
+        val u = size.minDimension / 24f
+        fun line(x1: Float, y1: Float, x2: Float, y2: Float) = drawLine(color, Offset(x1 * u, y1 * u), Offset(x2 * u, y2 * u), 3.4f * u, StrokeCap.Round)
+        if (right) { line(4f, 13f, 9.5f, 18.5f); line(9.5f, 18.5f, 20f, 6f) } else { line(6f, 6f, 18f, 18f); line(18f, 6f, 6f, 18f) }
+    }
+}
+
+/** Round check, in the accent. */
 @Composable
 fun Check() {
-    val bg = Tokens.colors.success
-    val ink = Tokens.colors.onSuccess
+    val bg = Tokens.colors.accent
+    val ink = Tokens.colors.onAccent
     Canvas(Modifier.size(Tokens.check)) {
         drawCircle(bg)
         val u = size.minDimension / 28f

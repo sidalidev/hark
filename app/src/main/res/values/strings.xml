@@ -10,9 +10,9 @@
     <string name="which">Which note is it?</string>
     <string name="right">Yes, %1$s.</string>
     <string name="wrong">It was %1$s. Listen, and say its name (%2$d of 3).</string>
-    <string name="washing">Clearing your ear…</string>
-    <string name="passed">%1$d of 20. Ready for the next stage.</string>
-    <string name="failed">%1$d of 20. One more round.</string>
+    <string name="washing">Next note…</string>
+    <string name="passed">🎉 %1$d of 20. Ready for the next stage.</string>
+    <string name="failed">💪 %1$d of 20. One more round.</string>
     <string name="score">%1$d / %2$d</string>
     <string name="goal">18 of 20 opens the next stage</string>
     <string name="stage">Stage</string>
@@ -26,6 +26,7 @@
     <string name="sound">Sound</string>
     <string name="sound_piano">Piano</string>
     <string name="sound_flute">Flute</string>
+    <string name="breath">Soft breath between notes</string>
     <string name="privacy">No permissions. No internet. No account. No tracking.</string>
     <string name="close">Close</string>
     <string name="back">Back</string>
@@ -54,7 +55,7 @@
     <string name="made_by">Made by Sid · sidali.dev</string>
     <string name="credits_fonts">Type: Bricolage Grotesque and Figtree, under the SIL Open Font License.</string>
     <string name="no_app_for_link">No app on this phone can open this link.</string>
-    <string name="nothing_stored">Hark keeps three things on this phone: your stage, the note names and the sound. Uninstalling removes them.</string>
+    <string name="nothing_stored">Hark keeps your choices on this phone: the stage, the note names and the sound. Uninstalling removes them.</string>
 
     <!-- What leaves your device (same facts as PRIVACY.md) -->
     <string name="leaves_title">What leaves your device</string>

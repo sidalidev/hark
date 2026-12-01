@@ -6,7 +6,7 @@ Thanks for helping. Hark does one thing; contributions that keep it small and pr
 
 - **No permission, ever.** CI fails if the merged manifest asks for one.
 - **No new dependency** without a strong reason. Today the app uses only AndroidX Compose and Activity.
-- **No recording shipped.** Sounds are computed in `Synth.kt`.
+- **Notes are computed** in `Synth.kt`. Feedback sounds stay optional and out of the repository ([ASSETS.md](ASSETS.md)).
 
 ## Getting started
 

@@ -6,6 +6,7 @@ import android.view.HapticFeedbackConstants
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +40,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -57,20 +60,23 @@ import kotlin.random.Random
 
 class MainActivity : ComponentActivity() {
     private val player = Player()
+    private val effects by lazy { Effects(applicationContext) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { HarkTheme { Screen(player) } }
+        setContent { HarkTheme { Screen(player, effects) } }
     }
 
     override fun onStop() {
         super.onStop()
         player.stop()
+        effects.stop()
     }
 
     override fun onDestroy() {
         player.close()
+        effects.close()
         super.onDestroy()
     }
 }
@@ -87,6 +93,9 @@ private class Prefs(ctx: Context) {
     var voice: Voice
         get() = Voice.entries.getOrElse(p.getInt("voice", 0)) { Voice.PIANO }
         set(v) = p.edit().putInt("voice", v.ordinal).apply()
+    var breath: Boolean
+        get() = p.getBoolean("breath", true)
+        set(v) = p.edit().putBoolean("breath", v).apply()
 }
 
 @Composable
@@ -99,13 +108,14 @@ private fun stageName(s: Stage, names: List<String>): String = when (s) {
 }
 
 @Composable
-private fun Screen(player: Player) {
+private fun Screen(player: Player, effects: Effects) {
     val ctx = LocalContext.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val prefs = remember { Prefs(ctx) }
     var solfege by remember { mutableStateOf(prefs.solfege) }
     var voice by remember { mutableStateOf(prefs.voice) }
+    var breath by remember { mutableStateOf(prefs.breath) }
     var round by remember { mutableStateOf(Round(prefs.stage)) }
     var history by remember { mutableStateOf(emptyList<Int>()) }
     var washing by remember { mutableStateOf(false) }
@@ -146,17 +156,24 @@ private fun Screen(player: Player) {
         if (round.answer != null) return
         round = round.answer(note)
         val right = note == q.note
+        effects.play(if (right) Effects.Fx.RIGHT else Effects.Fx.WRONG)
         view.performHapticFeedback(if (right) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.REJECT)
         job?.cancel()
         job = scope.launch {
-            if (right) { heard = 0; sound(q); delay(1500) }
+            delay(450)
+            if (right) { heard = 0; sound(q); delay(1400) }
             else for (i in 1..3) { heard = i; sound(q); delay(1800) }
             heard = 0
-            if (round.asked == Round.LENGTH) { round = round.clear(); return@launch }
+            if (round.asked == Round.LENGTH) {
+                round = round.clear()
+                if (round.passed) effects.play(Effects.Fx.PASSED)
+                return@launch
+            }
             washing = true
-            val wash = withContext(Dispatchers.Default) { Synth.wash(Random.Default) }
-            player.play(wash)
-            delay(3200)
+            if (breath) {
+                if (!effects.play(Effects.Fx.WASH)) player.play(withContext(Dispatchers.Default) { Synth.breath(Random.Default) })
+                delay(1600)
+            } else delay(700)
             washing = false
             round = round.clear()
             round = round.ask(Random.Default, history)
@@ -186,14 +203,19 @@ private fun Screen(player: Player) {
             round.over -> stringResource(R.string.failed, round.right)
             else -> stringResource(R.string.tagline)
         }
+        val verdict = if (q != null && a != null && !washing) a == q.note else null
         Text(
-            line, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
-            color = Tokens.colors.secondaryText,
+            line, style = if (verdict != null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+            color = when (verdict) { true -> Tokens.colors.success; false -> Tokens.colors.danger; null -> Tokens.colors.secondaryText },
             modifier = Modifier.widthIn(max = Tokens.textWidth).heightIn(min = Tokens.buttonHeight)
                 .semantics { liveRegion = LiveRegionMode.Polite },
         )
         Spacer(Modifier.height(Tokens.space8))
         Text(stringResource(R.string.score, round.right, round.asked), style = MaterialTheme.typography.headlineLarge)
+        Spacer(Modifier.height(Tokens.space8))
+        Progress(round.marks)
+        Spacer(Modifier.height(Tokens.space8))
         Text(stringResource(R.string.goal), style = MaterialTheme.typography.bodySmall, color = Tokens.colors.secondaryText)
         Spacer(Modifier.height(Tokens.space24))
 
@@ -242,6 +264,10 @@ private fun Screen(player: Player) {
                 Spacer(Modifier.height(Tokens.space8))
                 Choice(stringResource(R.string.sound_piano), voice == Voice.PIANO) { voice = Voice.PIANO; prefs.voice = voice }
                 Choice(stringResource(R.string.sound_flute), voice == Voice.FLUTE) { voice = Voice.FLUTE; prefs.voice = voice }
+                Row(Modifier.fillMaxWidth().heightIn(min = Tokens.touchTarget), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.breath), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    AccentSwitch(breath) { breath = it; prefs.breath = it }
+                }
             }
         }
         Spacer(Modifier.height(Tokens.space24))
@@ -271,7 +297,28 @@ private fun NoteButton(text: String, state: NoteState, enabled: Boolean, modifie
             .clip(RoundedCornerShape(Tokens.cardRadius)).background(bg),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = fg.copy(alpha = if (enabled || state != NoteState.PLAIN) 1f else Tokens.waitingAlpha), style = MaterialTheme.typography.headlineSmall)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(text, color = fg.copy(alpha = if (enabled || state != NoteState.PLAIN) 1f else Tokens.waitingAlpha), style = MaterialTheme.typography.headlineSmall)
+            if (state != NoteState.PLAIN) { Spacer(Modifier.height(Tokens.space4)); Mark(state == NoteState.RIGHT, fg) }
+        }
+    }
+}
+
+/** Twenty dots, one per answer: green and filled, or red and hollow. */
+@Composable
+private fun Progress(marks: List<Boolean>) {
+    val c = Tokens.colors
+    Canvas(Modifier.fillMaxWidth().height(Tokens.progressDot)) {
+        val gap = size.width / Round.LENGTH
+        val r = size.height / 2
+        for (i in 0 until Round.LENGTH) {
+            val center = Offset(gap * (i + 0.5f), r)
+            when (marks.getOrNull(i)) {
+                true -> drawCircle(c.success, r, center)
+                false -> drawCircle(c.danger, r * 0.75f, center, style = Stroke(r * 0.5f))
+                null -> drawCircle(c.hairline, r * 0.6f, center)
+            }
+        }
     }
 }
 

@@ -38,6 +38,9 @@ class ContrastTest {
             text("accent on $n", ACCENT, bg)
         }
         text("on accent", ON_ACCENT, ACCENT)
+        text("good on page", GOOD, PAGE)
+        text("on good", ON_GOOD, GOOD)
+        text("danger on page", DANGER, PAGE)
         text("warning on card", WARNING, CARD)
         text("danger on card", DANGER, CARD)
         text("on danger", ON_DANGER, DANGER)
@@ -53,6 +56,9 @@ class ContrastTest {
             text("accent on $n", ACCENT, bg)
         }
         text("on accent", ON_ACCENT, ACCENT)
+        text("good on page", GOOD, PAGE)
+        text("on good", ON_GOOD, GOOD)
+        text("danger on page", DANGER, PAGE)
         text("warning on card", WARNING, CARD)
         text("danger on card", DANGER, CARD)
         text("on danger", ON_DANGER, DANGER)

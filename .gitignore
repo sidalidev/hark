@@ -7,3 +7,6 @@ keystore.properties
 .DS_Store
 .idea/
 dist/
+# Feedback sounds: see ASSETS.md
+app/src/main/res/raw/fx_*.ogg
+web/sounds/

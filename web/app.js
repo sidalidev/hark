@@ -18,7 +18,7 @@ const stage = () => STAGES[Number($('stage').value)]
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 function audio() {
-  ctx ??= new AudioContext()
+  if (!ctx) { ctx = new AudioContext(); loadFx() }
   if (ctx.state !== 'running') ctx.resume()
   bus?.disconnect()
   bus = ctx.createGain()
@@ -37,16 +37,21 @@ function play(q) {
     o.connect(g).connect(bus); o.start(t); o.stop(t + 1.65)
   })
 }
-function wash() {
-  const t = audio()
-  for (let v = 0; v < 3; v++) for (let k = 0; k < 10; k++) {
-    const o = ctx.createOscillator(), g = ctx.createGain(), s = t + k * 0.3
-    o.frequency.setValueAtTime(160 + Math.random() * 600, s); o.frequency.linearRampToValueAtTime(160 + Math.random() * 600, s + 0.3)
-    g.gain.setValueAtTime(0.0001, s); g.gain.linearRampToValueAtTime(0.06, s + 0.05); g.gain.linearRampToValueAtTime(0.0001, s + 0.3)
-    o.connect(g).connect(bus); o.start(s); o.stop(s + 0.31)
+const fx = {}
+async function loadFx() {
+  for (const n of ['right', 'wrong', 'wash', 'passed']) {
+    try {
+      const r = await fetch(`sounds/fx_${n}.mp3`)
+      if (r.ok) fx[n] = await ctx.decodeAudioData(await r.arrayBuffer())
+    } catch { /* this build has no feedback sounds */ }
   }
 }
-
+function effect(n) {
+  if (!ctx || !fx[n]) return
+  const s = ctx.createBufferSource(), g = ctx.createGain()
+  s.buffer = fx[n]; g.gain.value = 0.7
+  s.connect(g).connect(ctx.destination); s.start()
+}
 function draw() {
   $('score').textContent = `${right} / ${asked}`
   for (const b of $('notes').children) b.disabled = !question || answered
@@ -66,6 +71,8 @@ function build() {
 function reset() {
   run++; bus?.disconnect()
   question = null; answered = false; right = asked = 0; last = []
+  $('line').className = ''
+  $('dots').replaceChildren(...Array.from({ length: LENGTH }, () => document.createElement('i')))
   $('line').textContent = 'Hear a note. Name it. From three notes to all twelve.'
   save('stage', $('stage').value)
   build()
@@ -84,21 +91,28 @@ async function answer(n) {
   const me = run, q = question
   answered = true; asked++
   if (n === q.note) right++
+  effect(n === q.note ? 'right' : 'wrong')
+  $('line').className = n === q.note ? 'good' : 'bad'
+  $('dots').children[asked - 1].className = n === q.note ? 'yes' : 'no'
   $('n' + q.note).className = 'right'
   if (n !== q.note) $('n' + n).className = 'wrong'
   draw()
   for (let i = 1; i <= (n === q.note ? 1 : 3); i++) {
     $('line').textContent = n === q.note ? `Yes, ${names()[n]}.` : `It was ${names()[q.note]}. Listen, and say its name (${i} of 3).`
-    play(q); await wait(1800)
+    if (i === 1) { await wait(450); if (me !== run) return }
+    play(q); await wait(1600)
     if (me !== run) return
   }
   if (asked === LENGTH) {
     question = null
-    $('line').textContent = right >= PASS ? `${right} of 20. Ready for the next stage.` : `${right} of 20. One more round.`
+    $('line').className = ''
+    $('line').textContent = right >= PASS ? `🎉 ${right} of 20. Ready for the next stage.` : `💪 ${right} of 20. One more round.`
+    if (right >= PASS) effect('passed')
     draw(); return
   }
-  $('line').textContent = 'Clearing your ear…'
-  wash(); await wait(3200)
+  $('line').className = ''
+  $('line').textContent = 'Next note…'
+  if ($('breath').checked) { effect('wash'); await wait(1600) } else await wait(700)
   if (me === run) ask()
 }
 $('main').onclick = () => {
@@ -119,4 +133,6 @@ $('sound').value = load('sound', 'piano')
 $('stage').onchange = reset
 $('names').onchange = () => { save('names', $('names').value); stages(); reset() }
 $('sound').onchange = () => save('sound', $('sound').value)
-stages(); build()
+$('breath').checked = load('breath', '1') === '1'
+$('breath').onchange = () => save('breath', $('breath').checked ? '1' : '0')
+stages(); reset()

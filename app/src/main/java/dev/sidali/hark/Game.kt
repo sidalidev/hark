@@ -29,6 +29,8 @@ data class Round(
     val answer: Int? = null,
     val right: Int = 0,
     val asked: Int = 0,
+    /** Right or wrong, one per answer. */
+    val marks: List<Boolean> = emptyList(),
 ) {
     val over get() = asked == LENGTH && answer == null && question == null
     val passed get() = over && right >= PASS
@@ -43,7 +45,8 @@ data class Round(
     fun answer(note: Int): Round {
         val q = question ?: return this
         if (answer != null) return this
-        return copy(answer = note, asked = asked + 1, right = right + if (note == q.note) 1 else 0)
+        val ok = note == q.note
+        return copy(answer = note, asked = asked + 1, right = right + if (ok) 1 else 0, marks = marks + ok)
     }
 
     fun clear(): Round = copy(question = null, answer = null)
