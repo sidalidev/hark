@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -229,10 +230,10 @@ private fun Screen(player: Player, effects: Effects) {
         Spacer(Modifier.height(Tokens.space24))
 
         val columns = if (round.stage.notes.size > 7) 4 else 3
-        Column(verticalArrangement = Arrangement.spacedBy(Tokens.space12)) {
-            for (row in round.stage.notes.chunked(columns)) Row(horizontalArrangement = Arrangement.spacedBy(Tokens.space12)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Tokens.space8)) {
+            for (row in round.stage.notes.chunked(columns)) Row(horizontalArrangement = Arrangement.spacedBy(Tokens.space8)) {
                 for (n in row) NoteButton(
-                    names[n],
+                    names[n], n, instrument,
                     state = when {
                         q == null || a == null || washing -> NoteState.PLAIN
                         n == q.note -> NoteState.RIGHT
@@ -303,7 +304,7 @@ private fun Screen(player: Player, effects: Effects) {
 private enum class NoteState { PLAIN, RIGHT, WRONG }
 
 @Composable
-private fun NoteButton(text: String, state: NoteState, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun NoteButton(text: String, note: Int, instrument: Instrument, state: NoteState, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val c = Tokens.colors
     val (bg, fg) = when (state) {
         NoteState.PLAIN -> c.card to c.text
@@ -316,9 +317,14 @@ private fun NoteButton(text: String, state: NoteState, enabled: Boolean, modifie
             .clip(RoundedCornerShape(Tokens.cardRadius)).background(bg),
         contentAlignment = Alignment.Center,
     ) {
+        val ink = fg.copy(alpha = if (enabled || state != NoteState.PLAIN) 1f else Tokens.waitingAlpha)
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text, color = fg.copy(alpha = if (enabled || state != NoteState.PLAIN) 1f else Tokens.waitingAlpha), style = MaterialTheme.typography.headlineSmall)
-            if (state != NoteState.PLAIN) { Spacer(Modifier.height(Tokens.space4)); Mark(state == NoteState.RIGHT, fg) }
+            Staff(note, instrument, ink, Modifier.size(Tokens.staffWidth, Tokens.staffHeight))
+            Spacer(Modifier.height(Tokens.space4))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.space4)) {
+                Text(text, color = ink, style = MaterialTheme.typography.headlineSmall, maxLines = 1)
+                if (state != NoteState.PLAIN) Mark(state == NoteState.RIGHT, fg)
+            }
         }
     }
 }

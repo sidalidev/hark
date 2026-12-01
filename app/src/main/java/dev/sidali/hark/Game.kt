@@ -20,12 +20,14 @@ enum class Stage(val notes: List<Int>) {
     OCTAVES((0..11).toList()),
 }
 
-/** What plays the notes: its home octave, and every octave it has. */
-enum class Instrument(val file: String, val home: Int, val all: List<Int>) {
-    GUITAR("guitar", 3, listOf(3, 4)),
-    PIANO("piano", 4, listOf(3, 4, 5)),
-    FLUTE("flute", 5, listOf(5)),
-    WHISTLE("whistle", 5, listOf(5));
+/** What plays the notes: its home octave, every octave it has, and the octave its home is written in. */
+enum class Instrument(val file: String, val home: Int, val all: List<Int>, val written: Int) {
+    /** Guitar music is written an octave above what sounds. */
+    GUITAR("guitar", 3, listOf(3, 4), 4),
+    PIANO("piano", 4, listOf(3, 4, 5), 4),
+    FLUTE("flute", 5, listOf(5), 5),
+    /** Tin whistle music is written an octave below what sounds. */
+    WHISTLE("whistle", 5, listOf(5), 4);
 
     fun octaves(stage: Stage) = if (stage == Stage.OCTAVES) all else listOf(home)
 }

@@ -4,6 +4,7 @@
 |---|---|---|
 | Bricolage Grotesque (variable), titles | `app/src/main/res/font/bricolage_grotesque.ttf`, from [google/fonts](https://github.com/google/fonts/tree/main/ofl/bricolagegrotesque) | SIL Open Font License 1.1, [`app/src/main/assets/licenses/BricolageGrotesque-OFL.txt`](app/src/main/assets/licenses/BricolageGrotesque-OFL.txt) |
 | Figtree (variable), text | `app/src/main/res/font/figtree.ttf`, from [google/fonts](https://github.com/google/fonts/tree/main/ofl/figtree) | SIL Open Font License 1.1, [`app/src/main/assets/licenses/Figtree-OFL.txt`](app/src/main/assets/licenses/Figtree-OFL.txt) |
+| Treble clef on the buttons (outline of U+1D11E, [Noto Music](https://github.com/google/fonts/tree/main/ofl/notomusic)) | `Staff.kt`, `web/app.js` | SIL Open Font License 1.1, [`app/src/main/assets/licenses/NotoMusic-OFL.txt`](app/src/main/assets/licenses/NotoMusic-OFL.txt) |
 | App icon | `app/src/main/res/drawable/` | Drawn for Hark, Apache-2.0 like the code |
 
 The fonts are unmodified. Their licenses ship inside the APK, in `assets/licenses/`.

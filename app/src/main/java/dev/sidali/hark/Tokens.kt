@@ -86,8 +86,11 @@ object Tokens {
     val cardGap = 14.dp
     val buttonRadius = 14.dp
     val buttonHeight = 54.dp
-    val noteHeight = 92.dp
-    val mark = 22.dp
+    val noteHeight = 124.dp
+    val staffHeight = 62.dp
+    val staffWidth = 68.dp
+    const val staffAlpha = 0.55f
+    val mark = 18.dp
     val progressDot = 10.dp
     val textWidth = 320.dp
     val dot = 10.dp

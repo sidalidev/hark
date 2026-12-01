@@ -18,3 +18,5 @@ section { display:grid; gap:10px; margin-top:20px; text-align:left } label { dis
 #line.good { color:var(--good); font-weight:700 } #line.bad { color:var(--bad); font-weight:700 }
 #dots { display:flex; justify-content:space-between; align-items:center; height:12px } #dots i { width:7px; height:7px; border-radius:50%; background:var(--hair) }
 #dots .yes { width:11px; height:11px; background:var(--good) } #dots .no { width:11px; height:11px; background:none; border:3px solid var(--bad) }
+#notes button { min-height:124px } #notes svg { display:block; height:62px; margin:0 auto 2px; max-width:100% }
+#notes .right::after, #notes .wrong::after { display:inline; margin-left:6px }

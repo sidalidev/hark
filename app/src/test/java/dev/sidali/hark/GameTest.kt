@@ -52,6 +52,17 @@ class GameTest {
         assertEquals(69, Question(9, 4).midi)
     }
 
+    @Test fun placesOnTheStaff() {
+        assertEquals(Place(0, false), Place.of(0, 4)) // C, one ledger line below
+        assertEquals(listOf(0), Place.of(0, 4).ledgers)
+        assertEquals(Place(2, false), Place.of(4, 4)) // E, bottom line
+        assertEquals(Place(4, false), Place.of(7, 4)) // G, the clef's line
+        assertEquals(Place(5, true), Place.of(10, 4)) // A sharp sits where A sits
+        assertTrue(Place.of(9, 4).stemUp && !Place.of(11, 4).stemUp)
+        assertEquals(listOf(12), Place.of(9, 5).ledgers)
+        assertTrue((0..11).all { Place.of(it, 4).ledgers.size == if (it < 2) 1 else 0 })
+    }
+
     /** The computed sound really has the pitch it claims (zero crossings of the flute, nearly a sine). */
     @Test fun soundIsInTune() {
         for (n in 0..11) {

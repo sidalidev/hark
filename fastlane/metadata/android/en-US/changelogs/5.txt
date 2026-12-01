@@ -1,0 +1,1 @@
+Every button shows the note on a staff.

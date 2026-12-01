@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- Every button shows the note on a treble staff, as written for the instrument, so you learn to read it too.
+
 ## 0.3.0
 
 - Choose the instrument: classical guitar (the default), piano, flute or tin whistle, each note tuned to within 4 cents.

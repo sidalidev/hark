@@ -18,7 +18,7 @@ Hark trains your ear to name notes on their own (absolute pitch). It plays a not
 - **Five stages**: E A D, then + G B, the 7 naturals, all 12, all 12 over every octave of the instrument. No sharps before stage four.
 - Green and a check, red and a cross, a sound, a haptic: right or wrong at a glance.
 - Rounds of 20. A missed note plays three times with its name; 18 of 20 opens the next stage. Any stage can be picked at any time.
-- **C D E** or **Do Ré Mi**.
+- **C D E** or **Do Ré Mi**, with the note on a staff in every button, as written for the instrument.
 - **Classical guitar** by default, **piano**, **flute** or **tin whistle**, each note tuned to within 4 cents, and short feedback sounds without a clear pitch ([ASSETS.md](ASSETS.md)).
 - Gentian, the same color as the icon, in light and dark, with a themed icon. English.
 
