@@ -6,6 +6,8 @@ import android.view.HapticFeedbackConstants
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +25,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -214,15 +217,19 @@ private fun Screen(player: Player, effects: Effects) {
             else -> stringResource(R.string.tagline)
         }
         val verdict = if (q != null && a != null && !washing) a == q.note else null
-        Text(
-            line, style = if (verdict != null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-            color = when (verdict) { true -> Tokens.colors.success; false -> Tokens.colors.danger; null -> Tokens.colors.secondaryText },
-            modifier = Modifier.widthIn(max = Tokens.textWidth).heightIn(min = Tokens.buttonHeight)
-                .semantics { liveRegion = LiveRegionMode.Polite },
-        )
+        Swap(line to verdict, Modifier.widthIn(max = Tokens.textWidth).heightIn(min = Tokens.buttonHeight).semantics { liveRegion = LiveRegionMode.Polite }) { (text, ok) ->
+            Text(
+                text, style = if (ok != null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+                color = when (ok) { true -> Tokens.colors.success; false -> Tokens.colors.danger; null -> Tokens.colors.secondaryText },
+            )
+        }
         Spacer(Modifier.height(Tokens.space8))
-        Text(stringResource(R.string.score, round.right, round.asked), style = MaterialTheme.typography.headlineLarge)
+        Row {
+            Swap(round.right) { Text(it.toString(), style = MaterialTheme.typography.headlineLarge) }
+            Text(stringResource(R.string.slash), style = MaterialTheme.typography.headlineLarge)
+            Swap(round.asked) { Text(it.toString(), style = MaterialTheme.typography.headlineLarge) }
+        }
         Spacer(Modifier.height(Tokens.space8))
         Progress(round.marks)
         Spacer(Modifier.height(Tokens.space8))
@@ -231,8 +238,8 @@ private fun Screen(player: Player, effects: Effects) {
 
         val columns = if (round.stage.notes.size > 7) 4 else 3
         Column(verticalArrangement = Arrangement.spacedBy(Tokens.space8)) {
-            for (row in round.stage.notes.chunked(columns)) Row(horizontalArrangement = Arrangement.spacedBy(Tokens.space8)) {
-                for (n in row) NoteButton(
+            for ((line0, row) in round.stage.notes.chunked(columns).withIndex()) Row(horizontalArrangement = Arrangement.spacedBy(Tokens.space8)) {
+                for ((i, n) in row.withIndex()) NoteButton(
                     names[n], n, instrument,
                     state = when {
                         q == null || a == null || washing -> NoteState.PLAIN
@@ -241,7 +248,7 @@ private fun Screen(player: Player, effects: Effects) {
                         else -> NoteState.PLAIN
                     },
                     enabled = q != null && a == null,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).enter(round.stage to instrument, line0 * columns + i),
                 ) { answer(n) }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
@@ -306,24 +313,35 @@ private enum class NoteState { PLAIN, RIGHT, WRONG }
 @Composable
 private fun NoteButton(text: String, note: Int, instrument: Instrument, state: NoteState, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val c = Tokens.colors
-    val (bg, fg) = when (state) {
-        NoteState.PLAIN -> c.card to c.text
-        NoteState.RIGHT -> c.success to c.onSuccess
-        NoteState.WRONG -> c.danger to c.onDanger
-    }
+    val bg by animateColorAsState(
+        when (state) { NoteState.PLAIN -> c.card; NoteState.RIGHT -> c.success; NoteState.WRONG -> c.danger }, Motion.tint(), label = "bg",
+    )
+    val ink by animateColorAsState(
+        when (state) {
+            NoteState.PLAIN -> c.text.copy(alpha = if (enabled) 1f else Tokens.waitingAlpha)
+            NoteState.RIGHT -> c.onSuccess
+            NoteState.WRONG -> c.onDanger
+        },
+        Motion.tint(), label = "ink",
+    )
+    val lift = hop(state == NoteState.RIGHT)
     Box(
-        modifier.height(Tokens.noteHeight)
+        modifier.height(Tokens.noteHeight).react(state == NoteState.RIGHT, state == NoteState.WRONG)
             .then(if (enabled) Modifier.pressable(onClick = onClick) else Modifier)
             .clip(RoundedCornerShape(Tokens.cardRadius)).background(bg),
         contentAlignment = Alignment.Center,
     ) {
-        val ink = fg.copy(alpha = if (enabled || state != NoteState.PLAIN) 1f else Tokens.waitingAlpha)
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Staff(note, instrument, ink, Modifier.size(Tokens.staffWidth, Tokens.staffHeight))
+            Staff(note, instrument, ink, lift, Modifier.size(Tokens.staffWidth, Tokens.staffHeight))
             Spacer(Modifier.height(Tokens.space4))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.space4)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text, color = ink, style = MaterialTheme.typography.headlineSmall, maxLines = 1)
-                if (state != NoteState.PLAIN) Mark(state == NoteState.RIGHT, fg)
+                Pop(state) { s ->
+                    if (s != NoteState.PLAIN) Row {
+                        Spacer(Modifier.width(Tokens.space4))
+                        Mark(s == NoteState.RIGHT, if (s == NoteState.RIGHT) c.onSuccess else c.onDanger)
+                    }
+                }
             }
         }
     }
@@ -333,14 +351,17 @@ private fun NoteButton(text: String, note: Int, instrument: Instrument, state: N
 @Composable
 private fun Progress(marks: List<Boolean>) {
     val c = Tokens.colors
+    val grown = (0 until Round.LENGTH).map { i ->
+        animateFloatAsState(if (i < marks.size) 1f else 0f, Motion.bouncy(), label = "dot").value
+    }
     Canvas(Modifier.fillMaxWidth().height(Tokens.progressDot)) {
         val gap = size.width / Round.LENGTH
         val r = size.height / 2
         for (i in 0 until Round.LENGTH) {
             val center = Offset(gap * (i + 0.5f), r)
             when (marks.getOrNull(i)) {
-                true -> drawCircle(c.success, r, center)
-                false -> drawCircle(c.danger, r * 0.75f, center, style = Stroke(r * 0.5f))
+                true -> drawCircle(c.success, r * grown[i].coerceAtLeast(0f), center)
+                false -> drawCircle(c.danger, r * 0.75f * grown[i].coerceAtLeast(0f), center, style = Stroke(r * 0.5f))
                 null -> drawCircle(c.hairline, r * 0.6f, center)
             }
         }
@@ -354,6 +375,6 @@ private fun Choice(text: String, on: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        if (on) Check() else EmptyCheck()
+        Pop(on) { if (it) Check() else EmptyCheck() }
     }
 }

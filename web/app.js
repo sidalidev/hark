@@ -16,6 +16,13 @@ const any = (l) => l[Math.floor(Math.random() * l.length)]
 let ctx, bus, run = 0, question = null, answered = false, right = 0, asked = 0, last = []
 const names = () => ($('names').value === 'solfege' ? SOLFEGE : LETTERS)
 const stage = () => STAGES[Number($('stage').value)]
+/** Changes a text and replays its little entrance. */
+function swap(id, text) {
+  const e = $(id)
+  if (e.textContent === text) return
+  e.textContent = text
+  e.classList.remove('swap'); void e.offsetWidth; e.classList.add('swap')
+}
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 function audio() {
@@ -82,7 +89,7 @@ function glides() {
 }
 
 function draw() {
-  $('score').textContent = `${right} / ${asked}`
+  swap('score', `${right} / ${asked}`)
   for (const b of $('notes').children) b.disabled = !question || answered
   const over = asked === LENGTH && !question
   $('main').textContent = question ? 'Hear it again' : over ? (right >= PASS && Number($('stage').value) < 4 ? 'Next stage' : 'Try again') : 'Start'
@@ -93,27 +100,30 @@ const CLEF = 'M10.7 21.5Q10.1 19.4 9.7 17.3Q9.4 15.2 9.4 13Q9.4 11.1 9.6 9.4Q9.9
 function staff(note) {
   const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg')
   svg.setAttribute('viewBox', '0 0 94 86'); svg.setAttribute('aria-hidden', 'true')
-  const add = (tag, o) => { const e = document.createElementNS(ns, tag); for (const k in o) e.setAttribute(k, o[k]); svg.append(e) }
+  const hopping = document.createElementNS(ns, 'g')
+  hopping.setAttribute('class', 'hop')
+  const add = (tag, o) => { const e = document.createElementNS(ns, tag); for (const k in o) e.setAttribute(k, o[k]); (o.class ? hopping : svg).append(e) }
   const step = (INSTRUMENTS[$('sound').value][2] - 4) * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][note], y = (s) => 64 - (s - 2) * 5
-  const line = (x1, y1, x2, y2, w, o = 1) => add('line', { x1, y1, x2, y2, 'stroke-width': w, stroke: 'currentColor', 'stroke-linecap': 'round', opacity: o })
+  const line = (x1, y1, x2, y2, w, o = 1, hop = '') => add('line', { x1, y1, x2, y2, 'stroke-width': w, stroke: 'currentColor', 'stroke-linecap': 'round', opacity: o, class: hop })
   for (let s = 2; s <= 10; s += 2) line(0, y(s), 94, y(s), 1.2, 0.55)
   add('path', { d: CLEF, fill: 'currentColor', transform: 'translate(2 9.3) scale(1.031)' })
   for (let s = 0; s >= step; s -= 2) line(55, y(s), 77, y(s), 1.6)
   for (let s = 12; s <= step; s += 2) line(55, y(s), 77, y(s), 1.6)
-  add('ellipse', { cx: 66, cy: y(step), rx: 6.6, ry: 4.8, fill: 'currentColor', transform: `rotate(-20 66 ${y(step)})` })
+  add('ellipse', { cx: 66, cy: y(step), rx: 6.6, ry: 4.8, fill: 'currentColor', transform: `rotate(-20 66 ${y(step)})`, class: 'n' })
   const up = step < 6 ? 1 : -1
-  line(66 + up * 5.7, y(step) - up * 1.5, 66 + up * 5.7, y(step) - up * 32, 1.5)
+  line(66 + up * 5.7, y(step) - up * 1.5, 66 + up * 5.7, y(step) - up * 32, 1.5, 1, 'n')
   if ([1, 3, 6, 8, 10].includes(note)) {
-    for (const d of [-2.2, 2.2]) line(50 + d, y(step) + 10.5 - d * 0.3, 50 + d, y(step) - 10.5 - d * 0.3, 1.2)
-    for (const d of [-3.6, 3.6]) line(45, y(step) + d + 1.4, 55, y(step) + d - 1.4, 2.6)
+    for (const d of [-2.2, 2.2]) line(50 + d, y(step) + 10.5 - d * 0.3, 50 + d, y(step) - 10.5 - d * 0.3, 1.2, 1, 'n')
+    for (const d of [-3.6, 3.6]) line(45, y(step) + d + 1.4, 55, y(step) + d - 1.4, 2.6, 1, 'n')
   }
+  svg.append(hopping)
   return svg
 }
 function build() {
   $('notes').className = stage().notes.length > 7 ? 'many' : ''
   $('notes').replaceChildren(...stage().notes.map((n) => {
     const b = document.createElement('button')
-    b.type = 'button'; b.id = 'n' + n; b.append(staff(n), names()[n]); b.onclick = () => answer(n)
+    b.type = 'button'; b.id = 'n' + n; b.style.setProperty('--i', stage().notes.indexOf(n)); b.append(staff(n), names()[n]); b.onclick = () => answer(n)
     return b
   }))
   draw()
@@ -123,7 +133,7 @@ function reset() {
   question = null; answered = false; right = asked = 0; last = []
   $('line').className = ''
   $('dots').replaceChildren(...Array.from({ length: LENGTH }, () => document.createElement('i')))
-  $('line').textContent = 'Hear a note. Name it. From three notes to all twelve.'
+  swap('line', 'Hear a note. Name it. From three notes to all twelve.')
   save('stage', $('stage').value)
   build()
 }
@@ -133,7 +143,7 @@ function ask() {
   last = [...last, question.note].slice(-2)
   answered = false
   for (const b of $('notes').children) b.className = ''
-  $('line').textContent = 'Which note is it?'
+  swap('line', 'Which note is it?')
   play(question); draw()
 }
 async function answer(n) {
@@ -148,7 +158,7 @@ async function answer(n) {
   if (n !== q.note) $('n' + n).className = 'wrong'
   draw()
   for (let i = 1; i <= (n === q.note ? 1 : 3); i++) {
-    $('line').textContent = n === q.note ? `Yes, ${names()[n]}.` : `It was ${names()[q.note]}. Listen, and say its name (${i} of 3).`
+    swap('line', n === q.note ? `Yes, ${names()[n]}.` : `It was ${names()[q.note]}. Listen, and say its name (${i} of 3).`)
     if (i === 1) { await wait(450); if (me !== run) return }
     play(q); await wait(1600)
     if (me !== run) return
@@ -156,12 +166,12 @@ async function answer(n) {
   if (asked === LENGTH) {
     question = null
     $('line').className = ''
-    $('line').textContent = right >= PASS ? `🎉 ${right} of 20. Ready for the next stage.` : `💪 ${right} of 20. One more round.`
+    swap('line', right >= PASS ? `🎉 ${right} of 20. Ready for the next stage.` : `💪 ${right} of 20. One more round.`)
     if (right >= PASS) effect('passed')
     draw(); return
   }
   $('line').className = ''
-  $('line').textContent = 'Clearing your ear…'
+  swap('line', 'Clearing your ear…')
   const kind = $('between').value
   if (kind === 'glides') { glides(); await wait(2300) } else if (kind === 'breath') { effect('wash'); await wait(1600) } else await wait(900)
   if (me === run) ask()

@@ -30,7 +30,7 @@ data class Place(val step: Int, val sharp: Boolean) {
 
 /** A treble clef and one note, as written for [instrument]'s home octave. Decorative: the name says it all. */
 @Composable
-fun Staff(note: Int, instrument: Instrument, ink: Color, modifier: Modifier) {
+fun Staff(note: Int, instrument: Instrument, ink: Color, lift: () -> Float, modifier: Modifier) {
     val clef = remember { PathParser().parsePathString(CLEF).toPath() }
     val place = Place.of(note, instrument.written)
     Canvas(modifier) {
@@ -45,7 +45,7 @@ fun Staff(note: Int, instrument: Instrument, ink: Color, modifier: Modifier) {
         val x = size.width * 0.7f
         val head = Size(gap * 1.32f, gap * 0.96f)
         for (step in place.ledgers) drawLine(ink, Offset(x - gap * 1.1f, y(step)), Offset(x + gap * 1.1f, y(step)), thin * 1.3f)
-        val c = Offset(x, y(place.step))
+        val c = Offset(x, y(place.step) - lift() * gap)
         rotate(-20f, c) { drawOval(ink, Offset(c.x - head.width / 2, c.y - head.height / 2), head) }
         val side = if (place.stemUp) 1 else -1
         val sx = c.x + side * gap * 0.57f

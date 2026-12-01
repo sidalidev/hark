@@ -339,7 +339,7 @@ fun PrimaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Un
             .pressable(haptic = HapticFeedbackConstants.CONFIRM, onClick = onClick)
             .clip(RoundedCornerShape(Tokens.buttonRadius)).background(Tokens.colors.accent),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = Tokens.colors.onAccent, style = MaterialTheme.typography.labelLarge) }
+    ) { Swap(text) { Text(it, color = Tokens.colors.onAccent, style = MaterialTheme.typography.labelLarge) } }
 }
 
 /**

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- Everything moves on springs: right answers swell and the note hops on its staff, wrong ones shake, dots, score, marks and choices pop. System animations off are respected.
+
 ## 0.4.0
 
 - Every button shows the note on a treble staff, as written for the instrument, so you learn to read it too.

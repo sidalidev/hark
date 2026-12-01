@@ -20,3 +20,19 @@ section { display:grid; gap:10px; margin-top:20px; text-align:left } label { dis
 #dots .yes { width:11px; height:11px; background:var(--good) } #dots .no { width:11px; height:11px; background:none; border:3px solid var(--bad) }
 #notes button { min-height:124px } #notes svg { display:block; height:62px; margin:0 auto 2px; max-width:100% }
 #notes .right::after, #notes .wrong::after { display:inline; margin-left:6px }
+
+:root { --spring: linear(0, .22 8%, .72 18%, 1.12 28%, 1.22 35%, 1.14 44%, .99 56%, .95 64%, .99 76%, 1.01 86%, 1) }
+button { transition:transform .45s var(--spring), background-color .25s, color .25s, opacity .25s }
+#notes button { animation:enter .6s var(--spring) backwards; animation-delay:calc(var(--i, 0) * 28ms) }
+#notes .right { animation:swell .7s var(--spring) } #notes .wrong { animation:shake .5s }
+#notes .right svg .hop { animation:hop .8s var(--spring) }
+#notes .right::after, #notes .wrong::after { display:inline-block; animation:pop .5s var(--spring) }
+#dots .yes, #dots .no { animation:pop .5s var(--spring) }
+#line.swap, #score.swap { animation:swap .5s var(--spring) }
+@keyframes enter { from { transform:scale(.7); opacity:0 } }
+@keyframes swell { from { transform:scale(.88) } }
+@keyframes hop { from { transform:translateY(-14px) } }
+@keyframes pop { from { transform:scale(.2) } }
+@keyframes swap { from { transform:translateY(10px); opacity:0 } }
+@keyframes shake { 15% { transform:translateX(-9px) } 35% { transform:translateX(7px) } 55% { transform:translateX(-5px) } 75% { transform:translateX(3px) } }
+@media (prefers-reduced-motion: reduce) { *, *::after { animation:none !important; transition:none !important } }
