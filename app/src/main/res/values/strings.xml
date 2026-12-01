@@ -7,7 +7,7 @@
     <string name="replay">Hear it again</string>
     <string name="again">Try again</string>
     <string name="next_stage">Next stage</string>
-    <string name="which">Which note is it?</string>
+    <string name="which">Which note is it? You hear octave %1$d.</string>
     <string name="right">Yes, %1$s.</string>
     <string name="wrong">It was %1$s. Listen, and say its name (%2$d of 3).</string>
     <string name="washing">Clearing your ear…</string>

@@ -143,7 +143,7 @@ function ask() {
   last = [...last, question.note].slice(-2)
   answered = false
   for (const b of $('notes').children) b.className = ''
-  swap('line', 'Which note is it?')
+  swap('line', `Which note is it? You hear octave ${question.octave}.`)
   play(question); draw()
 }
 async function answer(n) {
@@ -158,7 +158,7 @@ async function answer(n) {
   if (n !== q.note) $('n' + n).className = 'wrong'
   draw()
   for (let i = 1; i <= (n === q.note ? 1 : 3); i++) {
-    swap('line', n === q.note ? `Yes, ${names()[n]}.` : `It was ${names()[q.note]}. Listen, and say its name (${i} of 3).`)
+    swap('line', n === q.note ? `Yes, ${names()[q.note]} ${q.octave}.` : `It was ${names()[q.note]} ${q.octave}. Listen, and say its name (${i} of 3).`)
     if (i === 1) { await wait(450); if (me !== run) return }
     play(q); await wait(1600)
     if (me !== run) return

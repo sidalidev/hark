@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- Keys you want to press: notes, choices and links stand up like arcade buttons, sink under the finger and spring back.
+- Hark tells which octave you hear, and names each answer with it (A 3). Octave 4 starts at middle C.
+
 ## 0.5.0
 
 - Everything moves on springs: right answers swell and the note hops on its staff, wrong ones shake, dots, score, marks and choices pop. System animations off are respected.

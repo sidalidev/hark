@@ -67,6 +67,9 @@ class ContrastTest {
         shape("off ring", OUTLINE, CARD)
     }
 
+    /** The main key. */
+    @Test fun honey() = text("ink on honey", Palette.INK, Palette.HONEY)
+
     /** The icon: cream drawing on Gentian, and the hero screen. */
     @Test fun icon() = text("cream on sapin", Palette.CREAM, Palette.GENTIAN)
 }

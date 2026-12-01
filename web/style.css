@@ -36,3 +36,14 @@ button { transition:transform .45s var(--spring), background-color .25s, color .
 @keyframes swap { from { transform:translateY(10px); opacity:0 } }
 @keyframes shake { 15% { transform:translateX(-9px) } 35% { transform:translateX(7px) } 55% { transform:translateX(-5px) } 75% { transform:translateX(3px) } }
 @media (prefers-reduced-motion: reduce) { *, *::after { animation:none !important; transition:none !important } }
+
+/* Arcade keys: a cap on a darker base (a solid shadow), sinking under the finger. */
+:root { --key:#F2ECE0; --base:#C9BFAA; --accent-base:#273165; --honey:#E9A23B; --honey-base:#906425; --good-base:#1B4C2A; --bad-base:#6F1818 }
+@media (prefers-color-scheme: dark) { :root { --key:#263B31; --base:#0B1511; --accent-base:#73799E; --good-base:#4C8560; --bad-base:#9E706B } }
+button, select { --d:5px; box-shadow:0 var(--d) 0 var(--edge, var(--base)); background-color:var(--key); translate:0 0; transition:translate .4s var(--spring), box-shadow .4s var(--spring), background-color .25s, color .25s }
+select { margin-bottom:5px } button:active:not(:disabled), select:active { transform:none; translate:0 var(--d); box-shadow:0 0 0 var(--edge, var(--base)); transition-duration:.05s }
+#notes { gap:18px 10px; margin-bottom:16px } #notes button, #main { --d:8px } #notes button { --edge:var(--accent-base); background:var(--accent); color:var(--on) }
+#main { --edge:var(--honey-base); background:var(--honey); color:#1F2A22; min-height:64px; border-radius:24px; font-size:22px }
+button:disabled, #notes .wrong { translate:0 var(--d); box-shadow:0 0 0 var(--edge, var(--base)); opacity:.75 }
+#notes .right { --edge:var(--good-base); background:var(--good); color:var(--ongood); translate:0 0; box-shadow:0 var(--d) 0 var(--edge); opacity:1 }
+#notes .wrong { --edge:var(--bad-base); background:var(--bad); color:var(--onbad); opacity:1 }

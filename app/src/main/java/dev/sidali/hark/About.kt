@@ -123,7 +123,7 @@ internal fun Page(close: String, title: String, onClose: () -> Unit, content: @C
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(horizontal = Tokens.gutter),
     ) {
         Spacer(Modifier.height(Tokens.space8))
-        TextLink(close, onClose)
+        Capsule(close, onClose)
         Spacer(Modifier.height(Tokens.space16))
         Text(title, style = MaterialTheme.typography.headlineLarge)
         Spacer(Modifier.height(Tokens.space24))
@@ -142,12 +142,15 @@ internal fun Hairline() {
 /** A full-width row that does one thing when tapped. */
 @Composable
 private fun LinkRow(text: String, trailing: String? = null, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = Tokens.touchTarget).pressable(onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text, style = MaterialTheme.typography.bodyLarge, color = Tokens.colors.accent, modifier = Modifier.weight(1f))
-        if (trailing != null) Text(trailing, style = MaterialTheme.typography.bodyLarge, color = Tokens.colors.secondaryText)
+    val c = Tokens.colors
+    Key(c.raised, Modifier.fillMaxWidth().padding(vertical = Tokens.space4), base = c.keyBase, onClick = onClick) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = Tokens.touchTarget).padding(horizontal = Tokens.space16),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text, style = MaterialTheme.typography.bodyLarge, color = c.accent, modifier = Modifier.weight(1f))
+            if (trailing != null) Text(trailing, style = MaterialTheme.typography.bodyLarge, color = c.secondaryText)
+        }
     }
 }
 

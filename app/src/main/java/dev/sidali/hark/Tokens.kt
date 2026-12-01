@@ -5,23 +5,31 @@ import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -44,7 +52,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -63,6 +70,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /*
  * The one place for colors, sizes, type, springs and the shared components.
@@ -86,7 +95,15 @@ object Tokens {
     val cardGap = 14.dp
     val buttonRadius = 14.dp
     val buttonHeight = 54.dp
-    val noteHeight = 124.dp
+    val mainHeight = 72.dp
+    /** How far a key travels, and how much darker its base is. */
+    val keyDepth = 5.dp
+    val noteDepth = 8.dp
+    val smallKeyHeight = 53.dp
+    const val keyShade = 0.38f
+    const val keyDamping = 0.38f
+    const val keyStiffness = 700f
+    val noteHeight = 132.dp
     val staffHeight = 62.dp
     val staffWidth = 68.dp
     const val staffAlpha = 0.55f
@@ -106,11 +123,6 @@ object Tokens {
     /** A note button that cannot be tapped yet. */
     const val waitingAlpha = 0.6f
 
-    const val pressedScale = 0.97f
-    const val pressedAlpha = 0.85f
-    /** Press feedback: quick and slightly bouncy, interruptible. */
-    const val pressDamping = 0.55f
-    const val pressStiffness = 900f
     const val fadeInMs = 300
     const val fadeOutMs = 200
     const val pulseMs = 1400
@@ -136,6 +148,7 @@ object Palette {
         const val PAGE = CREAM
         const val CARD = 0xFFFFFFFFL
         const val RAISED = 0xFFF2ECE0L
+        const val KEY_BASE = 0xFFC9BFAAL
         const val HAIRLINE = 0xFFE6DECFL
         const val OUTLINE = 0xFF7D8C82L
         const val TEXT = INK
@@ -154,6 +167,7 @@ object Palette {
         const val PAGE = 0xFF12201AL
         const val CARD = 0xFF1C2E26L
         const val RAISED = 0xFF263B31L
+        const val KEY_BASE = 0xFF0B1511L
         const val HAIRLINE = 0xFF2E4539L
         const val OUTLINE = 0xFF7F978AL
         const val TEXT = 0xFFF3F0E8L
@@ -201,6 +215,9 @@ class Roles(
     val heroScreen: Color,
     val onHero: Color,
     val honey: Color,
+    val onHoney: Color,
+    /** What a neutral key stands on. */
+    val keyBase: Color,
 )
 
 private val LocalRoles = staticCompositionLocalOf<Roles> { error("HarkTheme is missing") }
@@ -212,14 +229,14 @@ private fun roles(dark: Boolean): Roles = if (dark) with(Palette.Dark) {
         page = c(PAGE), card = c(CARD), raised = c(RAISED), hairline = c(HAIRLINE), outline = c(OUTLINE),
         text = c(TEXT), secondaryText = c(SECONDARY), accent = c(ACCENT), onAccent = c(ON_ACCENT),
         success = c(GOOD), onSuccess = c(ON_GOOD), warning = c(WARNING), danger = c(DANGER), onDanger = c(ON_DANGER),
-        heroBody = c(HERO_BODY), heroScreen = c(Palette.GENTIAN), onHero = c(Palette.CREAM), honey = c(Palette.HONEY),
+        heroBody = c(HERO_BODY), heroScreen = c(Palette.GENTIAN), onHero = c(Palette.CREAM), honey = c(Palette.HONEY), onHoney = c(Palette.INK), keyBase = c(KEY_BASE),
     )
 } else with(Palette.Light) {
     Roles(
         page = c(PAGE), card = c(CARD), raised = c(RAISED), hairline = c(HAIRLINE), outline = c(OUTLINE),
         text = c(TEXT), secondaryText = c(SECONDARY), accent = c(ACCENT), onAccent = c(ON_ACCENT),
         success = c(GOOD), onSuccess = c(ON_GOOD), warning = c(WARNING), danger = c(DANGER), onDanger = c(ON_DANGER),
-        heroBody = c(HERO_BODY), heroScreen = c(Palette.GENTIAN), onHero = c(Palette.CREAM), honey = c(Palette.HONEY),
+        heroBody = c(HERO_BODY), heroScreen = c(Palette.GENTIAN), onHero = c(Palette.CREAM), honey = c(Palette.HONEY), onHoney = c(Palette.INK), keyBase = c(KEY_BASE),
     )
 }
 
@@ -291,29 +308,55 @@ fun HarkTheme(content: @Composable () -> Unit) {
 }
 
 /**
- * Apple-like press: shrinks to 0.97 on a spring from the first frame, no Material ripple, and a light
- * tick through the view (so the system "touch feedback" setting is respected).
+ * An arcade key: a cap standing on a darker base. It sinks to the base under the finger, from the first
+ * frame, and springs back up. [down] keeps it sunk: chosen already, or not to be pressed yet.
+ * The view's haptics click on the way down and on the way up (so the system setting is respected).
  */
-fun Modifier.pressable(
-    role: Role = Role.Button,
-    haptic: Int = HapticFeedbackConstants.CLOCK_TICK,
-    onClickLabel: String? = null,
+@Composable
+fun Key(
+    cap: Color,
+    modifier: Modifier = Modifier,
+    radius: Dp = Tokens.buttonRadius,
+    depth: Dp = Tokens.keyDepth,
+    down: Boolean = false,
+    enabled: Boolean = true,
+    base: Color = lerp(cap, Color.Black, Tokens.keyShade),
     onClick: () -> Unit,
-): Modifier = composed {
+    content: @Composable BoxScope.() -> Unit,
+) {
     val src = remember { MutableInteractionSource() }
-    val pressed by src.collectIsPressedAsState()
     val view = LocalView.current
-    val s by animateFloatAsState(
-        if (pressed) Tokens.pressedScale else 1f,
-        spring(dampingRatio = Tokens.pressDamping, stiffness = Tokens.pressStiffness),
-        label = "press",
-    )
-    this
-        .graphicsLayer { scaleX = s; scaleY = s; alpha = if (pressed) Tokens.pressedAlpha else 1f }
-        .clickable(interactionSource = src, indication = null, role = role, onClickLabel = onClickLabel) {
-            view.performHapticFeedback(haptic)
-            onClick()
+    val rest by rememberUpdatedState(if (down) 1f else 0f)
+    val sunk = remember { Animatable(rest) }
+    val up = spring<Float>(Tokens.keyDamping, Tokens.keyStiffness)
+    LaunchedEffect(down) { sunk.animateTo(rest, up) }
+    LaunchedEffect(src) {
+        var push: Job? = null
+        src.interactions.collect { i ->
+            if (i is PressInteraction.Press) {
+                view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                push = launch { sunk.animateTo(1f, spring(Spring.DampingRatioNoBouncy, Spring.StiffnessHigh)) }
+            } else if (i is PressInteraction.Release || i is PressInteraction.Cancel) {
+                // Even the shortest tap goes all the way down first.
+                launch { push?.join(); view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY_RELEASE); sunk.animateTo(rest, up) }
+            }
         }
+    }
+    val shape = RoundedCornerShape(radius)
+    Box(
+        modifier
+            .clickable(interactionSource = src, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+            .drawBehind {
+                val d = depth.toPx()
+                drawRoundRect(base, Offset(0f, d), Size(size.width, size.height - d), CornerRadius(radius.toPx()))
+            }
+            .padding(bottom = depth)
+            .graphicsLayer { translationY = sunk.value * depth.toPx() }
+            .clip(shape).background(cap),
+        contentAlignment = Alignment.Center,
+        propagateMinConstraints = false,
+        content = content,
+    )
 }
 
 /** Rounded card, no shadow. */
@@ -331,54 +374,23 @@ fun SectionLabel(text: String) {
     Text(text.uppercase(), style = MaterialTheme.typography.labelSmall, color = Tokens.colors.secondaryText)
 }
 
-/** Large filled action: one per screen. */
+/** Large filled action, in honey: one per screen. */
 @Composable
-fun PrimaryButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(
-        modifier.fillMaxWidth().height(Tokens.buttonHeight)
-            .pressable(haptic = HapticFeedbackConstants.CONFIRM, onClick = onClick)
-            .clip(RoundedCornerShape(Tokens.buttonRadius)).background(Tokens.colors.accent),
-        contentAlignment = Alignment.Center,
-    ) { Swap(text) { Text(it, color = Tokens.colors.onAccent, style = MaterialTheme.typography.labelLarge) } }
-}
-
-/**
- * Destructive action in the semantic red: tinted at 12 % ([filled] false) or filled, for the final
- * confirmation. Dimmed and inert while not [enabled].
- */
-@Composable
-fun DangerButton(text: String, filled: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+fun PrimaryButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     val c = Tokens.colors
-    Box(
-        modifier.fillMaxWidth().height(Tokens.buttonHeight)
-            .then(if (enabled) Modifier.pressable(haptic = if (filled) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.CLOCK_TICK, onClick = onClick) else Modifier)
-            .graphicsLayer { alpha = if (enabled) 1f else Tokens.disabledAlpha }
-            .clip(RoundedCornerShape(Tokens.buttonRadius))
-            .background(if (filled) c.danger else c.danger.copy(alpha = Tokens.tintAlpha)),
-        contentAlignment = Alignment.Center,
-    ) { Text(text, color = if (filled) c.onDanger else c.danger, style = MaterialTheme.typography.labelLarge) }
+    Key(
+        c.honey, modifier.fillMaxWidth().height(Tokens.mainHeight), Tokens.cardRadius, Tokens.noteDepth,
+        down = !enabled, enabled = enabled, onClick = onClick,
+    ) { Swap(text) { Text(it, color = c.onHoney, style = MaterialTheme.typography.headlineSmall) } }
 }
 
-/** Small tinted capsule (the accent at 12 %), for an action inside a row. */
+/** Small key with a word or two, for an action inside a row. */
 @Composable
 fun Capsule(text: String, onClick: () -> Unit) {
-    Box(
-        Modifier.heightIn(min = Tokens.touchTarget).pressable(onClick = onClick), contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier.clip(RoundedCornerShape(50)).background(Tokens.colors.accent.copy(alpha = Tokens.tintAlpha))
-                .padding(horizontal = Tokens.space16, vertical = Tokens.space8),
-        ) { Text(text, color = Tokens.colors.accent, style = MaterialTheme.typography.labelMedium) }
+    val c = Tokens.colors
+    Key(c.raised, Modifier.height(Tokens.smallKeyHeight), base = c.keyBase, onClick = onClick) {
+        Text(text, color = c.accent, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = Tokens.space16))
     }
-}
-
-/** Plain text link, centered. */
-@Composable
-fun TextLink(text: String, onClick: () -> Unit) {
-    Text(
-        text, style = MaterialTheme.typography.labelMedium, color = Tokens.colors.accent,
-        modifier = Modifier.pressable(onClick = onClick).padding(vertical = Tokens.space8),
-    )
 }
 
 /** Switch in the accent, with a tick as it flips. */

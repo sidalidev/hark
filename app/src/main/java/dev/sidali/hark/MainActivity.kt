@@ -43,9 +43,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -207,11 +208,12 @@ private fun Screen(player: Player, effects: Effects) {
         Spacer(Modifier.height(Tokens.space8))
         val q = round.question
         val a = round.answer
+        fun named(q: Question) = "${names[q.note]} ${q.octave}"
         val line = when {
             washing -> stringResource(R.string.washing)
-            q != null && a != null && a == q.note -> stringResource(R.string.right, names[q.note])
-            q != null && a != null -> stringResource(R.string.wrong, names[q.note], heard.coerceAtLeast(1))
-            q != null -> stringResource(R.string.which)
+            q != null && a != null && a == q.note -> stringResource(R.string.right, named(q))
+            q != null && a != null -> stringResource(R.string.wrong, named(q), heard.coerceAtLeast(1))
+            q != null -> stringResource(R.string.which, q.octave)
             round.passed -> stringResource(R.string.passed, round.right)
             round.over -> stringResource(R.string.failed, round.right)
             else -> stringResource(R.string.tagline)
@@ -260,7 +262,7 @@ private fun Screen(player: Player, effects: Effects) {
                 PrimaryButton(stringResource(R.string.next_stage)) { reset(Stage.entries[round.stage.ordinal + 1]); next() }
             round.over -> PrimaryButton(stringResource(R.string.again)) { reset(round.stage); next() }
             q == null -> PrimaryButton(stringResource(R.string.start)) { next() }
-            else -> PrimaryButton(stringResource(R.string.replay)) { if (a == null) replay() }
+            else -> PrimaryButton(stringResource(R.string.replay), enabled = a == null) { replay() }
         }
 
         Spacer(Modifier.height(Tokens.space32))
@@ -303,7 +305,7 @@ private fun Screen(player: Player, effects: Effects) {
             color = Tokens.colors.secondaryText, modifier = Modifier.widthIn(max = Tokens.textWidth),
         )
         Spacer(Modifier.height(Tokens.space8))
-        TextLink(stringResource(R.string.about)) { AboutActivity.open(ctx) }
+        Capsule(stringResource(R.string.about)) { AboutActivity.open(ctx) }
         Spacer(Modifier.height(Tokens.space16))
     }
 }
@@ -314,22 +316,21 @@ private enum class NoteState { PLAIN, RIGHT, WRONG }
 private fun NoteButton(text: String, note: Int, instrument: Instrument, state: NoteState, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val c = Tokens.colors
     val bg by animateColorAsState(
-        when (state) { NoteState.PLAIN -> c.card; NoteState.RIGHT -> c.success; NoteState.WRONG -> c.danger }, Motion.tint(), label = "bg",
+        when (state) { NoteState.PLAIN -> c.accent; NoteState.RIGHT -> c.success; NoteState.WRONG -> c.danger }, Motion.tint(), label = "bg",
     )
     val ink by animateColorAsState(
         when (state) {
-            NoteState.PLAIN -> c.text.copy(alpha = if (enabled) 1f else Tokens.waitingAlpha)
+            NoteState.PLAIN -> c.onAccent.copy(alpha = if (enabled) 1f else Tokens.waitingAlpha)
             NoteState.RIGHT -> c.onSuccess
             NoteState.WRONG -> c.onDanger
         },
         Motion.tint(), label = "ink",
     )
     val lift = hop(state == NoteState.RIGHT)
-    Box(
-        modifier.height(Tokens.noteHeight).react(state == NoteState.RIGHT, state == NoteState.WRONG)
-            .then(if (enabled) Modifier.pressable(onClick = onClick) else Modifier)
-            .clip(RoundedCornerShape(Tokens.cardRadius)).background(bg),
-        contentAlignment = Alignment.Center,
+    // Up when it can be pressed, and up to show the right answer. Down otherwise.
+    Key(
+        bg, modifier.height(Tokens.noteHeight).react(state == NoteState.RIGHT, state == NoteState.WRONG),
+        Tokens.cardRadius, Tokens.noteDepth, down = !enabled && state != NoteState.RIGHT, enabled = enabled, onClick = onClick,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Staff(note, instrument, ink, lift, Modifier.size(Tokens.staffWidth, Tokens.staffHeight))
@@ -370,11 +371,18 @@ private fun Progress(marks: List<Boolean>) {
 
 @Composable
 private fun Choice(text: String, on: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = Tokens.touchTarget).pressable(onClick = onClick).semantics { selected = on },
-        verticalAlignment = Alignment.CenterVertically,
+    val c = Tokens.colors
+    val cap by animateColorAsState(if (on) c.accent else c.raised, Motion.tint(), label = "cap")
+    Key(
+        cap, Modifier.fillMaxWidth().padding(bottom = Tokens.space8).semantics { selected = on },
+        down = on, base = if (on) lerp(cap, Color.Black, Tokens.keyShade) else c.keyBase, onClick = onClick,
     ) {
-        Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Pop(on) { if (it) Check() else EmptyCheck() }
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = Tokens.touchTarget).padding(horizontal = Tokens.space16),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text, style = MaterialTheme.typography.bodyLarge, color = if (on) c.onAccent else c.text, modifier = Modifier.weight(1f))
+            Pop(on) { if (it) Mark(true, c.onAccent) else Spacer(Modifier.size(Tokens.mark)) }
+        }
     }
 }
