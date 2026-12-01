@@ -2,7 +2,7 @@
 
 **Hear a note. Name it. From three notes to all twelve.**
 
-Hark trains your ear to name notes on their own (absolute pitch). It plays a note, you tap its name. A soft breath without pitch separates the notes, and can be turned off.
+Hark trains your ear to name notes on their own (absolute pitch). It plays a note, you tap its name. Gliding tones clear the last note from your ear, so you name each one on its own; a soft breath or silence can replace them.
 
 ## Why trust it
 

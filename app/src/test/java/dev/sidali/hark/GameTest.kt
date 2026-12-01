@@ -54,6 +54,7 @@ class GameTest {
             for (i in from until to) if (s[i] < 0 && s[i + 1] >= 0) crossings++
             assertEquals(hz, crossings * 2.0, 2.5)
         }
+        assertEquals(Synth.RATE * 2, Synth.glides(Random(2)).size)
         val breath = Synth.breath(Random(2))
         assertTrue(breath.any { it.toInt() != 0 } && breath.maxOf { kotlin.math.abs(it.toInt()) } < 10_000)
     }

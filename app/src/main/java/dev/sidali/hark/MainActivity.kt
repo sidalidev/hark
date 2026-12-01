@@ -93,9 +93,9 @@ private class Prefs(ctx: Context) {
     var voice: Voice
         get() = Voice.entries.getOrElse(p.getInt("voice", 0)) { Voice.PIANO }
         set(v) = p.edit().putInt("voice", v.ordinal).apply()
-    var breath: Boolean
-        get() = p.getBoolean("breath", true)
-        set(v) = p.edit().putBoolean("breath", v).apply()
+    var between: Between
+        get() = Between.entries.getOrElse(p.getInt("between", 0)) { Between.GLIDES }
+        set(v) = p.edit().putInt("between", v.ordinal).apply()
 }
 
 @Composable
@@ -115,7 +115,7 @@ private fun Screen(player: Player, effects: Effects) {
     val prefs = remember { Prefs(ctx) }
     var solfege by remember { mutableStateOf(prefs.solfege) }
     var voice by remember { mutableStateOf(prefs.voice) }
-    var breath by remember { mutableStateOf(prefs.breath) }
+    var between by remember { mutableStateOf(prefs.between) }
     var round by remember { mutableStateOf(Round(prefs.stage)) }
     var history by remember { mutableStateOf(emptyList<Int>()) }
     var washing by remember { mutableStateOf(false) }
@@ -170,10 +170,14 @@ private fun Screen(player: Player, effects: Effects) {
                 return@launch
             }
             washing = true
-            if (breath) {
-                if (!effects.play(Effects.Fx.WASH)) player.play(withContext(Dispatchers.Default) { Synth.breath(Random.Default) })
-                delay(1600)
-            } else delay(700)
+            when (between) {
+                Between.GLIDES -> { player.play(withContext(Dispatchers.Default) { Synth.glides(Random.Default) }); delay(2300) }
+                Between.BREATH -> {
+                    if (!effects.play(Effects.Fx.WASH)) player.play(withContext(Dispatchers.Default) { Synth.breath(Random.Default) })
+                    delay(1600)
+                }
+                Between.SILENCE -> { player.stop(); delay(900) }
+            }
             washing = false
             round = round.clear()
             round = round.ask(Random.Default, history)
@@ -264,10 +268,16 @@ private fun Screen(player: Player, effects: Effects) {
                 Spacer(Modifier.height(Tokens.space8))
                 Choice(stringResource(R.string.sound_piano), voice == Voice.PIANO) { voice = Voice.PIANO; prefs.voice = voice }
                 Choice(stringResource(R.string.sound_flute), voice == Voice.FLUTE) { voice = Voice.FLUTE; prefs.voice = voice }
-                Row(Modifier.fillMaxWidth().heightIn(min = Tokens.touchTarget), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.breath), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    AccentSwitch(breath) { breath = it; prefs.breath = it }
-                }
+            }
+            Card {
+                SectionLabel(stringResource(R.string.between))
+                Spacer(Modifier.height(Tokens.space8))
+                for ((b, label) in listOf(
+                    Between.GLIDES to R.string.between_glides,
+                    Between.BREATH to R.string.between_breath,
+                    Between.SILENCE to R.string.between_silence,
+                )) Choice(stringResource(label), b == between) { between = b; prefs.between = b }
+                Text(stringResource(R.string.between_why), style = MaterialTheme.typography.bodySmall, color = Tokens.colors.secondaryText)
             }
         }
         Spacer(Modifier.height(Tokens.space24))

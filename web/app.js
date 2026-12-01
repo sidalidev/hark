@@ -52,6 +52,17 @@ function effect(n) {
   s.buffer = fx[n]; g.gain.value = 0.7
   s.connect(g).connect(ctx.destination); s.start()
 }
+function glides() {
+  const t = audio()
+  for (let v = 0; v < 3; v++) {
+    const o = ctx.createOscillator(), g = ctx.createGain()
+    o.frequency.setValueAtTime(160 + Math.random() * 600, t)
+    for (let k = 1; k <= 8; k++) o.frequency.linearRampToValueAtTime(160 + Math.random() * 600, t + k * 0.25)
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.3); g.gain.setValueAtTime(0.05, t + 1.6); g.gain.linearRampToValueAtTime(0, t + 2)
+    o.connect(g).connect(bus); o.start(t); o.stop(t + 2.05)
+  }
+}
+
 function draw() {
   $('score').textContent = `${right} / ${asked}`
   for (const b of $('notes').children) b.disabled = !question || answered
@@ -111,8 +122,9 @@ async function answer(n) {
     draw(); return
   }
   $('line').className = ''
-  $('line').textContent = 'Next note…'
-  if ($('breath').checked) { effect('wash'); await wait(1600) } else await wait(700)
+  $('line').textContent = 'Clearing your ear…'
+  const kind = $('between').value
+  if (kind === 'glides') { glides(); await wait(2300) } else if (kind === 'breath') { effect('wash'); await wait(1600) } else await wait(900)
   if (me === run) ask()
 }
 $('main').onclick = () => {
@@ -133,6 +145,6 @@ $('sound').value = load('sound', 'piano')
 $('stage').onchange = reset
 $('names').onchange = () => { save('names', $('names').value); stages(); reset() }
 $('sound').onchange = () => save('sound', $('sound').value)
-$('breath').checked = load('breath', '1') === '1'
-$('breath').onchange = () => save('breath', $('breath').checked ? '1' : '0')
+$('between').value = load('between', 'glides')
+$('between').onchange = () => save('between', $('between').value)
 stages(); reset()

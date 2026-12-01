@@ -10,7 +10,7 @@
     <string name="which">Which note is it?</string>
     <string name="right">Yes, %1$s.</string>
     <string name="wrong">It was %1$s. Listen, and say its name (%2$d of 3).</string>
-    <string name="washing">Next note…</string>
+    <string name="washing">Clearing your ear…</string>
     <string name="passed">🎉 %1$d of 20. Ready for the next stage.</string>
     <string name="failed">💪 %1$d of 20. One more round.</string>
     <string name="score">%1$d / %2$d</string>
@@ -26,7 +26,11 @@
     <string name="sound">Sound</string>
     <string name="sound_piano">Piano</string>
     <string name="sound_flute">Flute</string>
-    <string name="breath">Soft breath between notes</string>
+    <string name="between">Between notes</string>
+    <string name="between_glides">Gliding tones (best)</string>
+    <string name="between_breath">Soft breath</string>
+    <string name="between_silence">Silence</string>
+    <string name="between_why">They clear the last note from your ear, so you name the next one on its own.</string>
     <string name="privacy">No permissions. No internet. No account. No tracking.</string>
     <string name="close">Close</string>
     <string name="back">Back</string>

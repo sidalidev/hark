@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Between notes: gliding tones again by default, shorter and softer, because they hide the last note best. Soft breath and silence are there too, and the app says what they are for.
+
 ## 0.2.0
 
 - Right is green with a check, wrong is red with a cross, each with its own sound, and twenty dots follow the round.

@@ -15,6 +15,9 @@ import kotlin.random.Random
 /** What a note sounds like. Computed, never sampled: the app ships no recording. */
 enum class Voice { PIANO, FLUTE }
 
+/** What separates two notes. Glides hide the last note best, breath is softer. */
+enum class Between { GLIDES, BREATH, SILENCE }
+
 object Synth {
     const val RATE = 48_000
     private const val PEAK = 0.8
@@ -41,6 +44,25 @@ object Synth {
         }
         val attack = if (voice == Voice.PIANO) 0.004 else 0.06
         return finish(mix, attack, 0.12)
+    }
+
+    /** Gliding tones with no stable pitch, so the next note is not compared to the last one. */
+    fun glides(random: Random, seconds: Double = 2.0): ShortArray {
+        val n = (RATE * seconds).toInt()
+        val mix = DoubleArray(n)
+        val step = RATE / 4
+        repeat(3) {
+            var phase = 0.0
+            var from = 160.0 + random.nextDouble() * 600
+            var to = 160.0 + random.nextDouble() * 600
+            for (t in 0 until n) {
+                val k = t % step
+                if (k == 0 && t > 0) { from = to; to = 160.0 + random.nextDouble() * 600 }
+                phase += 2 * PI * (from + (to - from) * k / step) / RATE
+                mix[t] += sin(phase)
+            }
+        }
+        return finish(mix, 0.3, 0.4, PEAK * 0.22)
     }
 
     /** A soft breath of noise, no pitch at all: used when the recorded one is not in the build. */
