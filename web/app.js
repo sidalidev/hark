@@ -2,10 +2,10 @@
 const LETTERS = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B']
 const SOLFEGE = ['Do', 'Do♯', 'Ré', 'Ré♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si']
 const ALL = LETTERS.map((_, i) => i)
-const STAGES = [
-  { notes: [2, 4, 9], octaves: [4] }, { notes: [2, 4, 7, 9, 11], octaves: [4] }, { notes: [0, 2, 4, 5, 7, 9, 11], octaves: [4] },
-  { notes: ALL, octaves: [4] }, { notes: ALL, octaves: [3, 4, 5] },
-]
+const STAGES = [[2, 4, 9], [2, 4, 7, 9, 11], [0, 2, 4, 5, 7, 9, 11], ALL, ALL].map((notes) => ({ notes }))
+// Home octave, and every octave the instrument has.
+const INSTRUMENTS = { guitar: [3, [3, 4]], piano: [4, [3, 4, 5]], flute: [5, [5]], whistle: [5, [5]] }
+const octaves = () => { const [home, all] = INSTRUMENTS[$('sound').value]; return Number($('stage').value) === 4 ? all : [home] }
 const LENGTH = 20, PASS = 18
 const $ = (id) => document.getElementById(id)
 const load = (k, d) => { try { return localStorage.getItem('hark-' + k) ?? d } catch { return d } }
@@ -18,21 +18,38 @@ const stage = () => STAGES[Number($('stage').value)]
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
 function audio() {
-  if (!ctx) { ctx = new AudioContext(); loadFx() }
+  if (!ctx) { ctx = new AudioContext(); loadFx(); preload() }
   if (ctx.state !== 'running') ctx.resume()
   bus?.disconnect()
   bus = ctx.createGain()
   bus.connect(ctx.destination)
   return ctx.currentTime + 0.03
 }
-function play(q) {
-  const t = audio(), flute = $('sound').value === 'flute', hz = 440 * 2 ** ((q.note - 9) / 12 + q.octave - 4)
-  ;(flute ? [1, 0.22, 0.1, 0.03] : [1, 0.55, 0.32, 0.2, 0.12]).forEach((gain, i) => {
-    const o = ctx.createOscillator(), g = ctx.createGain(), a = flute ? 0.06 : 0.005
+const recorded = new Map()
+/** The recorded note, or null when this build has none. */
+function recording(q) {
+  const name = `n_${$('sound').value}_${12 * (q.octave + 1) + q.note}`
+  if (!recorded.has(name)) recorded.set(name, fetch(`sounds/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && ctx.decodeAudioData(b)).catch(() => null))
+  return recorded.get(name)
+}
+function preload() { for (const o of octaves()) for (const n of stage().notes) recording({ note: n, octave: o }) }
+async function play(q) {
+  audio()
+  const me = run, buffer = await recording(q)
+  if (me !== run) return
+  const t = audio()
+  if (buffer) {
+    const s = ctx.createBufferSource()
+    s.buffer = buffer; s.connect(bus); s.start()
+    return
+  }
+  const blown = !['guitar', 'piano'].includes($('sound').value), hz = 440 * 2 ** ((q.note - 9) / 12 + q.octave - 4)
+  ;(blown ? [1, 0.22, 0.1, 0.03] : [1, 0.6, 0.35, 0.2, 0.1]).forEach((gain, i) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(), a = blown ? 0.06 : 0.005
     o.frequency.value = hz * (i + 1)
     g.gain.setValueAtTime(0, t)
     g.gain.linearRampToValueAtTime(0.28 * gain, t + a)
-    if (flute) { g.gain.setValueAtTime(0.28 * gain, t + 1.4); g.gain.linearRampToValueAtTime(0, t + 1.6) }
+    if (blown) { g.gain.setValueAtTime(0.28 * gain, t + 1.4); g.gain.linearRampToValueAtTime(0, t + 1.6) }
     else g.gain.exponentialRampToValueAtTime(0.0003, t + 1.6 / (1 + 0.25 * i))
     o.connect(g).connect(bus); o.start(t); o.stop(t + 1.65)
   })
@@ -90,7 +107,7 @@ function reset() {
 }
 function ask() {
   const s = stage(), stuck = last.length === 2 && last[0] === last[1]
-  question = { note: any(stuck ? s.notes.filter((n) => n !== last[0]) : s.notes), octave: any(s.octaves) }
+  question = { note: any(stuck ? s.notes.filter((n) => n !== last[0]) : s.notes), octave: any(octaves()) }
   last = [...last, question.note].slice(-2)
   answered = false
   for (const b of $('notes').children) b.className = ''
@@ -137,14 +154,15 @@ $('main').onclick = () => {
 }
 function stages() {
   const n = names(), v = $('stage').value || load('stage', '0')
-  $('stage').replaceChildren(...[`${n[4]} ${n[9]} ${n[2]}`, `+ ${n[7]} ${n[11]}`, 'All 7, no sharps', 'All 12', 'All 12, three octaves'].map((x, i) => new Option(x, String(i))))
+  $('stage').replaceChildren(...[`${n[4]} ${n[9]} ${n[2]}`, `+ ${n[7]} ${n[11]}`, 'All 7, no sharps', 'All 12', 'All 12, every octave'].map((x, i) => new Option(x, String(i))))
   $('stage').value = STAGES[Number(v)] ? v : '0'
 }
 $('names').value = load('names', /^(fr|it|es|pt|ro)/.test(navigator.language) ? 'solfege' : 'letters')
-$('sound').value = load('sound', 'piano')
+$('sound').value = load('sound', 'guitar')
 $('stage').onchange = reset
 $('names').onchange = () => { save('names', $('names').value); stages(); reset() }
-$('sound').onchange = () => save('sound', $('sound').value)
+$('sound').onchange = () => { save('sound', $('sound').value); reset() }
+if (!INSTRUMENTS[$('sound').value]) $('sound').value = 'guitar'
 $('between').value = load('between', 'glides')
 $('between').onchange = () => save('between', $('between').value)
 stages(); reset()

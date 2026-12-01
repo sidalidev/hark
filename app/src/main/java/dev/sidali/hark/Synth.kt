@@ -6,14 +6,13 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.media.SoundPool
+import kotlinx.coroutines.delay
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
-
-/** What a note sounds like. Computed, never sampled: the app ships no recording. */
-enum class Voice { PIANO, FLUTE }
 
 /** What separates two notes. Glides hide the last note best, breath is softer. */
 enum class Between { GLIDES, BREATH, SILENCE }
@@ -22,27 +21,26 @@ object Synth {
     const val RATE = 48_000
     private const val PEAK = 0.8
 
-    /** A note as 16-bit mono samples. */
-    fun note(hz: Double, voice: Voice, seconds: Double = 1.6): ShortArray {
+    /** A computed note as 16-bit mono samples, for builds without the recorded ones. */
+    fun note(hz: Double, instrument: Instrument, seconds: Double = 1.6): ShortArray {
         val n = (RATE * seconds).toInt()
         val mix = DoubleArray(n)
-        val partials = when (voice) {
-            Voice.PIANO -> listOf(1.0, 0.55, 0.32, 0.2, 0.12, 0.07)
-            Voice.FLUTE -> listOf(1.0, 0.22, 0.1, 0.03)
+        val blown = instrument == Instrument.FLUTE || instrument == Instrument.WHISTLE
+        val partials = when (instrument) {
+            Instrument.GUITAR -> listOf(1.0, 0.7, 0.45, 0.2, 0.1, 0.06, 0.04)
+            Instrument.PIANO -> listOf(1.0, 0.55, 0.32, 0.2, 0.12, 0.07)
+            Instrument.FLUTE, Instrument.WHISTLE -> listOf(1.0, 0.22, 0.1, 0.03)
         }
         for ((i, gain) in partials.withIndex()) {
             val f = hz * (i + 1)
             if (f > RATE / 2.2) break
             for (t in 0 until n) {
                 val s = t.toDouble() / RATE
-                val shape = when (voice) {
-                    Voice.PIANO -> exp(-s * (2.0 + 0.9 * i))
-                    Voice.FLUTE -> 1.0
-                }
+                val shape = if (blown) 1.0 else exp(-s * (if (instrument == Instrument.GUITAR) 2.2 + 1.6 * i else 2.0 + 0.9 * i))
                 mix[t] += gain * shape * sin(2 * PI * f * s)
             }
         }
-        val attack = if (voice == Voice.PIANO) 0.004 else 0.06
+        val attack = if (blown) 0.06 else 0.004
         return finish(mix, attack, 0.12)
     }
 
@@ -140,4 +138,41 @@ class Effects(private val ctx: Context) : AutoCloseable {
     override fun close() = pool.release()
 
     private companion object { const val VOLUME = 0.7f }
+}
+
+/** The recorded notes of one instrument, loaded once. A build may not have them (see ASSETS.md). */
+class Notebook(private val ctx: Context, val instrument: Instrument) : AutoCloseable {
+    private val pool = SoundPool.Builder().setMaxStreams(1).setAudioAttributes(
+        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build(),
+    ).build()
+    private val ready: MutableSet<Int> = ConcurrentHashMap.newKeySet()
+    private val ids: Map<Int, Int>
+    private var stream = 0
+
+    init {
+        pool.setOnLoadCompleteListener { _, id, status -> if (status == 0) ready += id }
+        ids = instrument.all.flatMap { o -> (0..11).map { Question(it, o).midi } }
+            .associateWith { m -> resource(m).let { if (it == 0) 0 else pool.load(ctx, it, 1) } }
+    }
+
+    @SuppressLint("DiscouragedApi")
+    private fun resource(midi: Int) = ctx.resources.getIdentifier("n_${instrument.file}_$midi", "raw", ctx.packageName)
+
+    /** False when this build does not have the note, or it did not load in time. */
+    suspend fun play(q: Question): Boolean {
+        val id = ids[q.midi] ?: 0
+        if (id == 0) return false
+        var waited = 0
+        while (id !in ready && waited < PATIENCE_MS) { delay(STEP_MS); waited += STEP_MS.toInt() }
+        if (id !in ready) return false
+        stop()
+        stream = pool.play(id, 1f, 1f, 1, 0, 1f)
+        return stream != 0
+    }
+
+    fun stop() { if (stream != 0) pool.stop(stream); stream = 0 }
+    override fun close() = pool.release()
+
+    private companion object { const val PATIENCE_MS = 1500; const val STEP_MS = 20L }
 }

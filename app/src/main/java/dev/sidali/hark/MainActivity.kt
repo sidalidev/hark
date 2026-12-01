@@ -90,9 +90,9 @@ private class Prefs(ctx: Context) {
     var solfege: Boolean
         get() = p.getBoolean("solfege", Locale.getDefault().language in setOf("fr", "it", "es", "pt", "ro"))
         set(v) = p.edit().putBoolean("solfege", v).apply()
-    var voice: Voice
-        get() = Voice.entries.getOrElse(p.getInt("voice", 0)) { Voice.PIANO }
-        set(v) = p.edit().putInt("voice", v.ordinal).apply()
+    var instrument: Instrument
+        get() = Instrument.entries.getOrElse(p.getInt("instrument", 0)) { Instrument.GUITAR }
+        set(v) = p.edit().putInt("instrument", v.ordinal).apply()
     var between: Between
         get() = Between.entries.getOrElse(p.getInt("between", 0)) { Between.GLIDES }
         set(v) = p.edit().putInt("between", v.ordinal).apply()
@@ -114,7 +114,10 @@ private fun Screen(player: Player, effects: Effects) {
     val scope = rememberCoroutineScope()
     val prefs = remember { Prefs(ctx) }
     var solfege by remember { mutableStateOf(prefs.solfege) }
-    var voice by remember { mutableStateOf(prefs.voice) }
+    var instrument by remember { mutableStateOf(prefs.instrument) }
+    val notebook = remember(instrument) { Notebook(ctx.applicationContext, instrument) }
+    DisposableEffect(notebook) { onDispose { notebook.close() } }
+    val silence = { player.stop(); notebook.stop() }
     var between by remember { mutableStateOf(prefs.between) }
     var round by remember { mutableStateOf(Round(prefs.stage)) }
     var history by remember { mutableStateOf(emptyList<Int>()) }
@@ -125,21 +128,22 @@ private fun Screen(player: Player, effects: Effects) {
     DisposableEffect(Unit) { onDispose { job?.cancel(); player.stop() } }
 
     fun reset(stage: Stage) {
-        job?.cancel(); player.stop()
+        job?.cancel(); silence()
         washing = false; heard = 0; history = emptyList()
         prefs.stage = stage
         round = Round(stage)
     }
 
     suspend fun sound(q: Question) {
-        val samples = withContext(Dispatchers.Default) { Synth.note(Notes.frequency(q.note, q.octave), voice) }
-        player.play(samples)
+        player.stop()
+        if (notebook.play(q)) return
+        player.play(withContext(Dispatchers.Default) { Synth.note(Notes.frequency(q.note, q.octave), instrument) })
     }
 
     fun next() {
         job?.cancel()
         job = scope.launch {
-            round = round.ask(Random.Default, history)
+            round = round.ask(Random.Default, history, instrument)
             history = (history + round.question!!.note).takeLast(2)
             sound(round.question!!)
         }
@@ -170,17 +174,18 @@ private fun Screen(player: Player, effects: Effects) {
                 return@launch
             }
             washing = true
+            notebook.stop()
             when (between) {
                 Between.GLIDES -> { player.play(withContext(Dispatchers.Default) { Synth.glides(Random.Default) }); delay(2300) }
                 Between.BREATH -> {
                     if (!effects.play(Effects.Fx.WASH)) player.play(withContext(Dispatchers.Default) { Synth.breath(Random.Default) })
                     delay(1600)
                 }
-                Between.SILENCE -> { player.stop(); delay(900) }
+                Between.SILENCE -> delay(900)
             }
             washing = false
             round = round.clear()
-            round = round.ask(Random.Default, history)
+            round = round.ask(Random.Default, history, instrument)
             history = (history + round.question!!.note).takeLast(2)
             sound(round.question!!)
         }
@@ -264,10 +269,14 @@ private fun Screen(player: Player, effects: Effects) {
                 Choice(stringResource(R.string.names_solfege), solfege) { solfege = true; prefs.solfege = true }
             }
             Card {
-                SectionLabel(stringResource(R.string.sound))
+                SectionLabel(stringResource(R.string.instrument))
                 Spacer(Modifier.height(Tokens.space8))
-                Choice(stringResource(R.string.sound_piano), voice == Voice.PIANO) { voice = Voice.PIANO; prefs.voice = voice }
-                Choice(stringResource(R.string.sound_flute), voice == Voice.FLUTE) { voice = Voice.FLUTE; prefs.voice = voice }
+                for ((i, label) in listOf(
+                    Instrument.GUITAR to R.string.guitar, Instrument.PIANO to R.string.piano,
+                    Instrument.FLUTE to R.string.flute, Instrument.WHISTLE to R.string.whistle,
+                )) Choice(stringResource(label), i == instrument) {
+                    if (i != instrument) { prefs.instrument = i; instrument = i; reset(round.stage) }
+                }
             }
             Card {
                 SectionLabel(stringResource(R.string.between))

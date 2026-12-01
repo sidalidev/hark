@@ -7,6 +7,8 @@ keystore.properties
 .DS_Store
 .idea/
 dist/
-# Feedback sounds: see ASSETS.md
+# Sounds: see ASSETS.md
+app/src/main/res/raw/n_*.ogg
+__pycache__/
 app/src/main/res/raw/fx_*.ogg
 web/sounds/

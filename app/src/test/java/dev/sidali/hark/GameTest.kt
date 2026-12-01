@@ -43,11 +43,20 @@ class GameTest {
         }
     }
 
+    @Test fun instrumentsStayInTheirOctaves() {
+        assertEquals(Instrument.GUITAR, Instrument.entries.first())
+        for (i in Instrument.entries) {
+            assertEquals(listOf(i.home), i.octaves(Stage.THREE))
+            repeat(50) { assertTrue(Round(Stage.OCTAVES).ask(Random(it), emptyList(), i).question!!.octave in i.all) }
+        }
+        assertEquals(69, Question(9, 4).midi)
+    }
+
     /** The computed sound really has the pitch it claims (zero crossings of the flute, nearly a sine). */
     @Test fun soundIsInTune() {
         for (n in 0..11) {
             val hz = Notes.frequency(n, 4)
-            val s = Synth.note(hz, Voice.FLUTE, 1.0)
+            val s = Synth.note(hz, Instrument.FLUTE, 1.0)
             assertTrue(s.maxOf { kotlin.math.abs(it.toInt()) } in 20_000..32_767)
             var crossings = 0
             val from = Synth.RATE / 4; val to = Synth.RATE * 3 / 4

@@ -12,10 +12,12 @@ Colors: the sidali.dev palette. Hark is Gentian `#3F4FA3`, with cream `#FBF7EF` 
 
 ## Sounds
 
-The notes are computed in `Synth.kt`. The short feedback sounds (right, wrong, the breath between notes, stage passed) are **not in this repository**: they are made with ElevenLabs Sound Effects, whose terms govern them, so each person makes their own:
+The instrument notes and the short feedback sounds (right, wrong, the breath between notes, stage passed) are **not in this repository**: they are made with ElevenLabs Sound Effects, whose terms govern them, so each person makes their own:
 
 ```bash
 ELEVENLABS_API_KEY=your-key node scripts/gen-sounds.mjs
+for i in guitar piano flute whistle; do ELEVENLABS_API_KEY=your-key python3 scripts/prises.py $i 3; done
+python3 scripts/build-notes.py   # keeps the cleanest takes and tunes every note to A4 = 440 Hz
 ```
 
-The released APK and hark.sidali.dev include them. Without them the app works the same, with a computed breath and no feedback sound. Right and wrong have no clear pitch, so they do not give the next note away.
+The released APK and hark.sidali.dev include them. Without them the app works the same, with computed notes (`Synth.kt`), a computed breath and no feedback sound. `build-notes.py` measures every note it writes and reports any that is more than 4 cents off. Right and wrong have no clear pitch, so they do not give the next note away.

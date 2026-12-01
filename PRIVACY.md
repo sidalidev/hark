@@ -14,7 +14,7 @@ The same list is in the app, under About, "What leaves your device".
 
 ## What stays on the phone
 
-Your stage, the note names and the sound. Uninstalling removes them.
+Your stage, the note names, the instrument and what plays between notes. Uninstalling removes them.
 
 ## The web page
 

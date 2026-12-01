@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- Choose the instrument: classical guitar (the default), piano, flute or tin whistle, each note tuned to within 4 cents.
+
 ## 0.2.1
 
 - Between notes: gliding tones again by default, shorter and softer, because they hide the last note best. Soft breath and silence are there too, and the app says what they are for.

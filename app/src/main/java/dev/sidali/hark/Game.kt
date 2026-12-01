@@ -12,15 +12,28 @@ object Notes {
 }
 
 /** The path, from three notes to twelve over three octaves. */
-enum class Stage(val notes: List<Int>, val octaves: List<Int>) {
-    THREE(listOf(2, 4, 9), listOf(4)),
-    FIVE(listOf(2, 4, 7, 9, 11), listOf(4)),
-    NATURALS(listOf(0, 2, 4, 5, 7, 9, 11), listOf(4)),
-    TWELVE((0..11).toList(), listOf(4)),
-    OCTAVES((0..11).toList(), listOf(3, 4, 5)),
+enum class Stage(val notes: List<Int>) {
+    THREE(listOf(2, 4, 9)),
+    FIVE(listOf(2, 4, 7, 9, 11)),
+    NATURALS(listOf(0, 2, 4, 5, 7, 9, 11)),
+    TWELVE((0..11).toList()),
+    OCTAVES((0..11).toList()),
 }
 
-data class Question(val note: Int, val octave: Int)
+/** What plays the notes: its home octave, and every octave it has. */
+enum class Instrument(val file: String, val home: Int, val all: List<Int>) {
+    GUITAR("guitar", 3, listOf(3, 4)),
+    PIANO("piano", 4, listOf(3, 4, 5)),
+    FLUTE("flute", 5, listOf(5)),
+    WHISTLE("whistle", 5, listOf(5));
+
+    fun octaves(stage: Stage) = if (stage == Stage.OCTAVES) all else listOf(home)
+}
+
+data class Question(val note: Int, val octave: Int) {
+    /** MIDI number, 69 = A4. */
+    val midi get() = 12 * (octave + 1) + note
+}
 
 /** One round of [LENGTH] questions. Pure state: no sound, no clock, so it can be tested. */
 data class Round(
@@ -36,10 +49,10 @@ data class Round(
     val passed get() = over && right >= PASS
 
     /** The next question. The answer is never the same note more than twice in a row ([last] two). */
-    fun ask(random: Random, last: List<Int> = emptyList()): Round {
+    fun ask(random: Random, last: List<Int> = emptyList(), instrument: Instrument = Instrument.GUITAR): Round {
         val stuck = last.takeLast(2).let { it.size == 2 && it[0] == it[1] }
         val pool = if (stuck) stage.notes - last.last() else stage.notes
-        return copy(question = Question(pool.random(random), stage.octaves.random(random)), answer = null)
+        return copy(question = Question(pool.random(random), instrument.octaves(stage).random(random)), answer = null)
     }
 
     fun answer(note: Int): Round {

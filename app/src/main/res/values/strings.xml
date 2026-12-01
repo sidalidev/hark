@@ -19,13 +19,15 @@
     <string name="stage_plus">+ %1$s</string>
     <string name="stage_naturals">All 7, no sharps</string>
     <string name="stage_twelve">All 12</string>
-    <string name="stage_octaves">All 12, three octaves</string>
+    <string name="stage_octaves">All 12, every octave</string>
     <string name="names">Note names</string>
     <string name="names_letters">C D E</string>
     <string name="names_solfege">Do Ré Mi</string>
-    <string name="sound">Sound</string>
-    <string name="sound_piano">Piano</string>
-    <string name="sound_flute">Flute</string>
+    <string name="instrument">Instrument</string>
+    <string name="guitar">Classical guitar</string>
+    <string name="piano">Piano</string>
+    <string name="flute">Flute</string>
+    <string name="whistle">Tin whistle</string>
     <string name="between">Between notes</string>
     <string name="between_glides">Gliding tones (best)</string>
     <string name="between_breath">Soft breath</string>
@@ -59,7 +61,7 @@
     <string name="made_by">Made by Sid · sidali.dev</string>
     <string name="credits_fonts">Type: Bricolage Grotesque and Figtree, under the SIL Open Font License.</string>
     <string name="no_app_for_link">No app on this phone can open this link.</string>
-    <string name="nothing_stored">Hark keeps your choices on this phone: the stage, the note names and the sound. Uninstalling removes them.</string>
+    <string name="nothing_stored">Hark keeps your choices on this phone: the stage, the note names, the instrument and what plays between notes. Uninstalling removes them.</string>
 
     <!-- What leaves your device (same facts as PRIVACY.md) -->
     <string name="leaves_title">What leaves your device</string>
