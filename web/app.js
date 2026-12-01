@@ -1,0 +1,122 @@
+// Hark in a browser: the same game as the Android app. No dependency, no storage but three preferences.
+const LETTERS = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B']
+const SOLFEGE = ['Do', 'Do♯', 'Ré', 'Ré♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si']
+const ALL = LETTERS.map((_, i) => i)
+const STAGES = [
+  { notes: [2, 4, 9], octaves: [4] }, { notes: [2, 4, 7, 9, 11], octaves: [4] }, { notes: [0, 2, 4, 5, 7, 9, 11], octaves: [4] },
+  { notes: ALL, octaves: [4] }, { notes: ALL, octaves: [3, 4, 5] },
+]
+const LENGTH = 20, PASS = 18
+const $ = (id) => document.getElementById(id)
+const load = (k, d) => { try { return localStorage.getItem('hark-' + k) ?? d } catch { return d } }
+const save = (k, v) => { try { localStorage.setItem('hark-' + k, v) } catch { /* private window */ } }
+const any = (l) => l[Math.floor(Math.random() * l.length)]
+
+let ctx, bus, run = 0, question = null, answered = false, right = 0, asked = 0, last = []
+const names = () => ($('names').value === 'solfege' ? SOLFEGE : LETTERS)
+const stage = () => STAGES[Number($('stage').value)]
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+
+function audio() {
+  ctx ??= new AudioContext()
+  if (ctx.state !== 'running') ctx.resume()
+  bus?.disconnect()
+  bus = ctx.createGain()
+  bus.connect(ctx.destination)
+  return ctx.currentTime + 0.03
+}
+function play(q) {
+  const t = audio(), flute = $('sound').value === 'flute', hz = 440 * 2 ** ((q.note - 9) / 12 + q.octave - 4)
+  ;(flute ? [1, 0.22, 0.1, 0.03] : [1, 0.55, 0.32, 0.2, 0.12]).forEach((gain, i) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(), a = flute ? 0.06 : 0.005
+    o.frequency.value = hz * (i + 1)
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(0.28 * gain, t + a)
+    if (flute) { g.gain.setValueAtTime(0.28 * gain, t + 1.4); g.gain.linearRampToValueAtTime(0, t + 1.6) }
+    else g.gain.exponentialRampToValueAtTime(0.0003, t + 1.6 / (1 + 0.25 * i))
+    o.connect(g).connect(bus); o.start(t); o.stop(t + 1.65)
+  })
+}
+function wash() {
+  const t = audio()
+  for (let v = 0; v < 3; v++) for (let k = 0; k < 10; k++) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), s = t + k * 0.3
+    o.frequency.setValueAtTime(160 + Math.random() * 600, s); o.frequency.linearRampToValueAtTime(160 + Math.random() * 600, s + 0.3)
+    g.gain.setValueAtTime(0.0001, s); g.gain.linearRampToValueAtTime(0.06, s + 0.05); g.gain.linearRampToValueAtTime(0.0001, s + 0.3)
+    o.connect(g).connect(bus); o.start(s); o.stop(s + 0.31)
+  }
+}
+
+function draw() {
+  $('score').textContent = `${right} / ${asked}`
+  for (const b of $('notes').children) b.disabled = !question || answered
+  const over = asked === LENGTH && !question
+  $('main').textContent = question ? 'Hear it again' : over ? (right >= PASS && Number($('stage').value) < 4 ? 'Next stage' : 'Try again') : 'Start'
+  $('main').disabled = !!question && answered
+}
+function build() {
+  $('notes').className = stage().notes.length > 7 ? 'many' : ''
+  $('notes').replaceChildren(...stage().notes.map((n) => {
+    const b = document.createElement('button')
+    b.type = 'button'; b.id = 'n' + n; b.textContent = names()[n]; b.onclick = () => answer(n)
+    return b
+  }))
+  draw()
+}
+function reset() {
+  run++; bus?.disconnect()
+  question = null; answered = false; right = asked = 0; last = []
+  $('line').textContent = 'Hear a note. Name it. From three notes to all twelve.'
+  save('stage', $('stage').value)
+  build()
+}
+function ask() {
+  const s = stage(), stuck = last.length === 2 && last[0] === last[1]
+  question = { note: any(stuck ? s.notes.filter((n) => n !== last[0]) : s.notes), octave: any(s.octaves) }
+  last = [...last, question.note].slice(-2)
+  answered = false
+  for (const b of $('notes').children) b.className = ''
+  $('line').textContent = 'Which note is it?'
+  play(question); draw()
+}
+async function answer(n) {
+  if (!question || answered) return
+  const me = run, q = question
+  answered = true; asked++
+  if (n === q.note) right++
+  $('n' + q.note).className = 'right'
+  if (n !== q.note) $('n' + n).className = 'wrong'
+  draw()
+  for (let i = 1; i <= (n === q.note ? 1 : 3); i++) {
+    $('line').textContent = n === q.note ? `Yes, ${names()[n]}.` : `It was ${names()[q.note]}. Listen, and say its name (${i} of 3).`
+    play(q); await wait(1800)
+    if (me !== run) return
+  }
+  if (asked === LENGTH) {
+    question = null
+    $('line').textContent = right >= PASS ? `${right} of 20. Ready for the next stage.` : `${right} of 20. One more round.`
+    draw(); return
+  }
+  $('line').textContent = 'Clearing your ear…'
+  wash(); await wait(3200)
+  if (me === run) ask()
+}
+$('main').onclick = () => {
+  if (question) { if (!answered) play(question); return }
+  if (asked === LENGTH) {
+    if (right >= PASS && Number($('stage').value) < 4) $('stage').value = String(Number($('stage').value) + 1)
+    reset()
+  }
+  ask()
+}
+function stages() {
+  const n = names(), v = $('stage').value || load('stage', '0')
+  $('stage').replaceChildren(...[`${n[4]} ${n[9]} ${n[2]}`, `+ ${n[7]} ${n[11]}`, 'All 7, no sharps', 'All 12', 'All 12, three octaves'].map((x, i) => new Option(x, String(i))))
+  $('stage').value = STAGES[Number(v)] ? v : '0'
+}
+$('names').value = load('names', /^(fr|it|es|pt|ro)/.test(navigator.language) ? 'solfege' : 'letters')
+$('sound').value = load('sound', 'piano')
+$('stage').onchange = reset
+$('names').onchange = () => { save('names', $('names').value); stages(); reset() }
+$('sound').onchange = () => save('sound', $('sound').value)
+stages(); build()

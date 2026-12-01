@@ -1,0 +1,68 @@
+<resources>
+    <string name="app_name" translatable="false">Hark</string>
+    <string name="tagline">Hear a note. Name it. From three notes to all twelve.</string>
+
+    <!-- Main screen -->
+    <string name="start">Start</string>
+    <string name="replay">Hear it again</string>
+    <string name="again">Try again</string>
+    <string name="next_stage">Next stage</string>
+    <string name="which">Which note is it?</string>
+    <string name="right">Yes, %1$s.</string>
+    <string name="wrong">It was %1$s. Listen, and say its name (%2$d of 3).</string>
+    <string name="washing">Clearing your ear…</string>
+    <string name="passed">%1$d of 20. Ready for the next stage.</string>
+    <string name="failed">%1$d of 20. One more round.</string>
+    <string name="score">%1$d / %2$d</string>
+    <string name="goal">18 of 20 opens the next stage</string>
+    <string name="stage">Stage</string>
+    <string name="stage_plus">+ %1$s</string>
+    <string name="stage_naturals">All 7, no sharps</string>
+    <string name="stage_twelve">All 12</string>
+    <string name="stage_octaves">All 12, three octaves</string>
+    <string name="names">Note names</string>
+    <string name="names_letters">C D E</string>
+    <string name="names_solfege">Do Ré Mi</string>
+    <string name="sound">Sound</string>
+    <string name="sound_piano">Piano</string>
+    <string name="sound_flute">Flute</string>
+    <string name="privacy">No permissions. No internet. No account. No tracking.</string>
+    <string name="close">Close</string>
+    <string name="back">Back</string>
+    <string name="about">About</string>
+
+    <!-- About (the same screen in every app by Sid) -->
+    <string name="about_title">About</string>
+    <string name="about_principles">Our principles</string>
+    <string name="principle_1">Your data belongs to you.</string>
+    <string name="principle_2">No account. No tracking. No ads.</string>
+    <string name="principle_3">Nothing leaves your device unless you choose it.</string>
+    <string name="principle_4">The code is open, so anyone can check this.</string>
+    <string name="about_version">Version</string>
+    <string name="version_line">Version %1$s</string>
+    <string name="whats_new">What\'s new</string>
+    <string name="about_security">Security</string>
+    <string name="security_review">Last security review: %1$s</string>
+    <string name="security_audit">Internal review. No external audit yet.</string>
+    <string name="signing_certificate">Signing certificate</string>
+    <string name="unknown">Unknown</string>
+    <string name="report_issue">Report a security issue</string>
+    <string name="about_links">Links</string>
+    <string name="source_code">Source code</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="contact">Contact</string>
+    <string name="made_by">Made by Sid · sidali.dev</string>
+    <string name="credits_fonts">Type: Bricolage Grotesque and Figtree, under the SIL Open Font License.</string>
+    <string name="no_app_for_link">No app on this phone can open this link.</string>
+    <string name="nothing_stored">Hark keeps three things on this phone: your stage, the note names and the sound. Uninstalling removes them.</string>
+
+    <!-- What leaves your device (same facts as PRIVACY.md) -->
+    <string name="leaves_title">What leaves your device</string>
+    <string name="leaves_nothing">Nothing. This app has no internet access.</string>
+    <string name="leaves_voice_title">Your answers</string>
+    <string name="leaves_voice">The score of a round lives in memory and is never sent anywhere. Hark has no microphone access.</string>
+    <string name="leaves_backups_title">Backups</string>
+    <string name="leaves_backups">Excluded from cloud backups and phone-to-phone transfers.</string>
+    <string name="leaves_links_title">Links</string>
+    <string name="leaves_links">Links in About open in your browser or mail app, only when you tap them. Hark itself never connects to anything.</string>
+</resources>

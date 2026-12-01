@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hark</title>
+<meta name="description" content="Hear a note. Name it. From three notes to all twelve.">
+<meta name="theme-color" content="#FBF7EF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12201A" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Hark</h1>
+  <p id="line" role="status">Hear a note. Name it. From three notes to all twelve.</p>
+  <p id="score">0 / 0</p>
+  <p class="small">18 of 20 opens the next stage</p>
+  <div id="notes"></div>
+  <button id="main" type="button">Start</button>
+  <section>
+    <label for="stage">Stage <select id="stage"></select></label>
+    <label for="names">Note names <select id="names"><option value="letters">C D E</option><option value="solfege">Do Ré Mi</option></select></label>
+    <label for="sound">Sound <select id="sound"><option value="piano">Piano</option><option value="flute">Flute</option></select></label>
+  </section>
+  <p class="small">No account. No tracking. <a href="https://github.com/sidalidev/hark">Android app and source code</a> · <a href="https://github.com/sidalidev/hark/blob/main/PRIVACY.md">Privacy</a></p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

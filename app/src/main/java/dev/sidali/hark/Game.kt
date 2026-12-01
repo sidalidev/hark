@@ -1,0 +1,55 @@
+package dev.sidali.hark
+
+import kotlin.random.Random
+
+/** The twelve notes, C first. */
+object Notes {
+    val letters = listOf("C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B")
+    val solfege = listOf("Do", "Do♯", "Ré", "Ré♯", "Mi", "Fa", "Fa♯", "Sol", "Sol♯", "La", "La♯", "Si")
+
+    /** Equal temperament, A4 = 440 Hz; octave 4 starts at middle C. */
+    fun frequency(note: Int, octave: Int): Double = 440.0 * Math.pow(2.0, (note - 9) / 12.0 + (octave - 4))
+}
+
+/** The path, from three notes to twelve over three octaves. */
+enum class Stage(val notes: List<Int>, val octaves: List<Int>) {
+    THREE(listOf(2, 4, 9), listOf(4)),
+    FIVE(listOf(2, 4, 7, 9, 11), listOf(4)),
+    NATURALS(listOf(0, 2, 4, 5, 7, 9, 11), listOf(4)),
+    TWELVE((0..11).toList(), listOf(4)),
+    OCTAVES((0..11).toList(), listOf(3, 4, 5)),
+}
+
+data class Question(val note: Int, val octave: Int)
+
+/** One round of [LENGTH] questions. Pure state: no sound, no clock, so it can be tested. */
+data class Round(
+    val stage: Stage,
+    val question: Question? = null,
+    val answer: Int? = null,
+    val right: Int = 0,
+    val asked: Int = 0,
+) {
+    val over get() = asked == LENGTH && answer == null && question == null
+    val passed get() = over && right >= PASS
+
+    /** The next question. The answer is never the same note more than twice in a row ([last] two). */
+    fun ask(random: Random, last: List<Int> = emptyList()): Round {
+        val stuck = last.takeLast(2).let { it.size == 2 && it[0] == it[1] }
+        val pool = if (stuck) stage.notes - last.last() else stage.notes
+        return copy(question = Question(pool.random(random), stage.octaves.random(random)), answer = null)
+    }
+
+    fun answer(note: Int): Round {
+        val q = question ?: return this
+        if (answer != null) return this
+        return copy(answer = note, asked = asked + 1, right = right + if (note == q.note) 1 else 0)
+    }
+
+    fun clear(): Round = copy(question = null, answer = null)
+
+    companion object {
+        const val LENGTH = 20
+        const val PASS = 18
+    }
+}

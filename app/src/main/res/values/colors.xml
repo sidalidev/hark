@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launch window: the page color (Crème miel), so the first frame has no flash. -->
+    <color name="bg">#FFFBF7EF</color>
+    <!-- Hark's color (Gentian), the background of the app icon. -->
+    <color name="gentian">#FF3F4FA3</color>
+</resources>
