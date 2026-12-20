@@ -101,6 +101,9 @@ object Tokens {
     val noteDepth = 8.dp
     val smallKeyHeight = 53.dp
     const val keyShade = 0.38f
+
+    /** The darker base under a key of this color. */
+    fun shaded(cap: Color): Color = lerp(cap, Color.Black, keyShade)
     const val keyDamping = 0.38f
     const val keyStiffness = 700f
     val noteHeight = 132.dp
@@ -320,7 +323,7 @@ fun Key(
     depth: Dp = Tokens.keyDepth,
     down: Boolean = false,
     enabled: Boolean = true,
-    base: Color = lerp(cap, Color.Black, Tokens.keyShade),
+    base: Color = Tokens.shaded(cap),
     onClick: () -> Unit,
     content: @Composable BoxScope.() -> Unit,
 ) {

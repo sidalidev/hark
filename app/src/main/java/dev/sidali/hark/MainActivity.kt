@@ -44,9 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -375,7 +373,7 @@ private fun Choice(text: String, on: Boolean, onClick: () -> Unit) {
     val cap by animateColorAsState(if (on) c.accent else c.raised, Motion.tint(), label = "cap")
     Key(
         cap, Modifier.fillMaxWidth().padding(bottom = Tokens.space8).semantics { selected = on },
-        down = on, base = if (on) lerp(cap, Color.Black, Tokens.keyShade) else c.keyBase, onClick = onClick,
+        down = on, base = if (on) Tokens.shaded(cap) else c.keyBase, onClick = onClick,
     ) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = Tokens.touchTarget).padding(horizontal = Tokens.space16),
